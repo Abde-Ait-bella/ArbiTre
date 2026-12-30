@@ -1,0 +1,158 @@
+/* Assistant « إضافة تقرير مباراة » (4 étapes). Toutes les règles sont sous .amw */
+@font-face {
+  font-family: Cairo;
+  src: url(../Fonts/Cairo-VariableFont_slntwght.ttf);
+}
+
+.amw {
+  --amw-bg: #12131a;
+  --amw-card: #1c1e2a;
+  --amw-inset: #14151d;
+  --amw-line: #2c3042;
+  --amw-field: #3a3f55;
+  --amw-text: #e8e9ef;
+  --amw-muted: #a3a8bd;
+  --amw-accent: #f5b301;
+  --amw-ok: #7fd8a4;
+  --amw-ok-bg: #1c2a22;
+  --amw-err: #ff8b8e;
+  --amw-warn-bg: #3a2a10;
+  --amw-warn: #ffd27a;
+  direction: rtl;
+  font-family: Cairo, system-ui, sans-serif;
+  background: var(--amw-bg);
+  color: var(--amw-text);
+  min-height: 100%;
+  padding: 28px 24px 120px;
+}
+.amw * { box-sizing: border-box; }
+.amw-wrap { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.amw h1 { margin: 0; font-size: 28px; font-weight: 800; color: #fff; }
+.amw h2 { margin: 0; font-size: 21px; font-weight: 700; color: #fff; }
+.amw p { margin: 0; }
+.amw-muted { color: var(--amw-muted); font-size: 14px; }
+
+.amw-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.amw-draft { display: flex; align-items: center; gap: 10px; }
+.amw-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--amw-ok-bg); color: var(--amw-ok); border: 1px solid #2e4a3a; border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; }
+.amw-link { background: none; border: 0; color: var(--amw-muted); font-size: 13px; text-decoration: underline; cursor: pointer; padding: 4px; font-family: inherit; }
+.amw-link:hover { color: #fff; }
+
+/* Barre d'étapes */
+.amw-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; list-style: none; padding: 0; margin: 0; }
+.amw-step { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; border-radius: 14px; background: var(--amw-card); border: 2px solid var(--amw-line); color: inherit; text-align: right; cursor: pointer; font-family: inherit; }
+.amw-step:hover { border-color: #4a5070; }
+.amw-step.is-on { background: #262a3b; border-color: var(--amw-accent); }
+.amw-step:focus-visible { outline: 3px solid var(--amw-accent); outline-offset: 2px; }
+.amw-dot { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; background: var(--amw-line); color: #c9cddb; }
+.amw-step.is-on .amw-dot { background: var(--amw-accent); color: #1a1406; }
+.amw-step.is-done .amw-dot { background: #2e4a3a; color: var(--amw-ok); }
+.amw-step.has-err .amw-dot { background: #3a1d20; color: var(--amw-err); }
+.amw-step b { display: block; font-size: 15px; }
+.amw-step small { font-size: 12px; color: var(--amw-muted); }
+
+/* Cartes et champs */
+.amw-card { background: var(--amw-card); border: 1px solid var(--amw-line); border-radius: 16px; padding: 26px; display: flex; flex-direction: column; gap: 22px; }
+.amw-sub { background: var(--amw-inset); border: 1px solid #33374a; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.amw-sub.has-err { border-color: #7a3438; }
+.amw-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.amw-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.amw-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.amw-vs-sep { margin-top: 38px; font-size: 17px; font-weight: 800; color: #8a90a6; }
+
+.amw-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.amw-label { font-size: 15px; font-weight: 600; color: #c9cddb; }
+.amw-req { color: var(--amw-accent); }
+.amw-hint { font-size: 13px; color: var(--amw-muted); }
+.amw-hint.ok { color: var(--amw-ok); }
+.amw-error { font-size: 13px; color: var(--amw-err); font-weight: 600; }
+.amw-input { height: 46px; width: 100%; background: var(--amw-inset); border: 1px solid var(--amw-field); border-radius: 10px; color: #fff; padding: 0 12px; font-size: 16px; font-family: inherit; }
+.amw-sub .amw-input { background: var(--amw-card); }
+.amw-input:focus { outline: none; border-color: var(--amw-accent); box-shadow: 0 0 0 3px rgba(245, 179, 1, .2); }
+.amw-input.is-err { border-color: var(--amw-err); }
+.amw-input::placeholder { color: #8a90a6; }
+/* Des styles globaux peuvent forcer un fond blanc (!important) sur les champs date/heure */
+.amw input.amw-input[type="date"], .amw input.amw-input[type="time"] {
+  color-scheme: dark !important; background-color: var(--amw-inset) !important; color: #fff !important;
+}
+textarea.amw-input { height: auto; min-height: 200px; padding: 12px; line-height: 1.7; resize: vertical; }
+
+.amw-pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--amw-warn-bg); color: var(--amw-warn); }
+.amw-pill.opt { background: var(--amw-line); color: #c9cddb; }
+.amw-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.amw-ville { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--amw-muted); }
+
+/* Boutons */
+.amw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 18px; border-radius: 12px; background: #252838; border: 1px solid var(--amw-field); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.amw-btn:hover { background: #2e3245; }
+.amw-btn:focus-visible, .amw-prim:focus-visible, .amw-sec:focus-visible { outline: 3px solid var(--amw-accent); outline-offset: 2px; }
+.amw-prim { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 28px; border-radius: 12px; background: var(--amw-accent); color: #1a1406; border: 0; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.amw-prim:disabled { opacity: .6; cursor: wait; }
+.amw-sec { height: 48px; padding: 0 22px; border-radius: 12px; border: 1px solid #4a5070; background: transparent; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.amw-small { height: 38px; padding: 0 14px; font-size: 14px; }
+
+/* Score */
+.amw-score { background: var(--amw-inset); border: 1px solid #33374a; border-radius: 16px; padding: 22px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 14px; }
+.amw-team { display: flex; flex-direction: column; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; text-align: center; }
+.amw-num { display: flex; align-items: center; gap: 12px; }
+.amw-num output { font-size: 54px; font-weight: 800; min-width: 54px; text-align: center; line-height: 1; }
+.amw-pm { width: 46px; height: 46px; border-radius: 12px; background: #252838; border: 1px solid var(--amw-field); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; }
+.amw-pm:disabled { opacity: .4; cursor: default; }
+.amw-colon { font-size: 40px; font-weight: 800; color: #5b6180; }
+
+/* Événements */
+.amw-quick { display: flex; flex-wrap: wrap; gap: 12px; }
+.amw-ico-goal { width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.amw-ico-card { width: 12px; height: 16px; border-radius: 2px; }
+.amw-ev { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; background: var(--amw-inset); border: 1px solid #33374a; border-radius: 12px; padding: 12px; }
+.amw-ev.has-err { border-color: #7a3438; }
+.amw-ev-kind { min-width: 64px; height: 42px; display: flex; align-items: center; justify-content: center; padding: 0 10px; border-radius: 8px; font-size: 14px; font-weight: 800; }
+.amw-ev .amw-input { height: 42px; background: var(--amw-card); }
+.amw-ev-min { width: 86px; }
+.amw-ev-no { width: 80px; }
+.amw-ev-grow { flex: 1 1 170px; }
+.amw-seg { display: inline-flex; background: var(--amw-card); border: 1px solid var(--amw-field); border-radius: 10px; padding: 3px; height: 42px; }
+.amw-seg button { border: 0; background: transparent; color: #c9cddb; height: 34px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amw-seg button[aria-pressed="true"] { background: var(--amw-accent); color: #1a1406; }
+.amw-del { width: 42px; height: 42px; border-radius: 10px; border: 1px solid var(--amw-field); background: transparent; color: var(--amw-err); display: flex; align-items: center; justify-content: center; cursor: pointer; margin-inline-start: auto; }
+.amw-empty { border: 2px dashed var(--amw-line); border-radius: 12px; padding: 22px; text-align: center; color: var(--amw-muted); }
+.amw-warn { background: var(--amw-warn-bg); border: 1px solid #6b4d14; color: var(--amw-warn); border-radius: 10px; padding: 12px 16px; font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+
+/* Tirs au but */
+.amw-pens { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.amw-pens-team { width: 160px; font-weight: 600; color: #c9cddb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amw-pen { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; cursor: pointer; border: 2px dashed #4a5070; color: #8a90a6; background: transparent; font-family: inherit; }
+.amw-pen.ok { background: #2e4a3a; border: 2px solid var(--amw-ok); color: var(--amw-ok); }
+.amw-pen.ko { background: #3a1d20; border: 2px solid var(--amw-err); color: var(--amw-err); }
+.amw-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+.amw-switch input { width: 20px; height: 20px; accent-color: var(--amw-accent); }
+
+/* Revue */
+.amw-summary { background: var(--amw-inset); border-radius: 12px; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.amw-summary b { font-size: 23px; }
+.amw-kv { display: flex; justify-content: space-between; align-items: center; background: var(--amw-inset); border-radius: 10px; padding: 11px 14px; }
+.amw-kv span { font-size: 14px; color: var(--amw-muted); }
+
+/* Barre d'actions collée en bas */
+.amw-bar { position: sticky; bottom: 16px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--amw-card); border: 1px solid #33374a; border-radius: 16px; padding: 12px 18px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); }
+.amw-bar-actions { display: flex; gap: 12px; margin-inline-start: auto; }
+
+.amw-loading { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 300px; color: var(--amw-muted); }
+
+@media (max-width: 760px) {
+  .amw { padding: 18px 12px 110px; }
+  .amw-card { padding: 18px; }
+  .amw-steps { gap: 8px; }
+  .amw-step { flex-direction: column; justify-content: center; padding: 8px; min-height: 58px; }
+  .amw-step b, .amw-step small { display: none; }
+  .amw-g3, .amw-g2, .amw-vs { grid-template-columns: minmax(0, 1fr); }
+  .amw-vs-sep { display: none; }
+  .amw-score { gap: 6px; padding: 14px 8px; }
+  .amw-team { font-size: 15px; }
+  .amw-num { gap: 6px; }
+  .amw-num output { font-size: 38px; min-width: 34px; }
+  .amw-pm { width: 36px; height: 36px; font-size: 20px; }
+  .amw-ev-grow { flex-basis: 100%; }
+  .amw-pens-team { width: 100%; }
+  .amw h1 { font-size: 23px; }
+}
