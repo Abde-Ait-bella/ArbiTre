@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, Filler, ArcElement, RadialLinearScale } from 'chart.js';
-import { Bar, Pie, PolarArea } from "react-chartjs-2";
-import { axiosClinet } from "../Api/axios";
-import { Line } from 'react-chartjs-2';
+import { useEffect, useMemo, useState } from "react";
+import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, PointElement, LineElement, Filler, ArcElement } from 'chart.js';
+import { Bar, Doughnut, Line } from "react-chartjs-2";
+import { Link } from "react-router-dom";
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
+import { axiosClinet } from "../Api/axios";
 import { AuthUser } from "../AuthContext";
 import ImageYellow from "../../public/img/png/yellow-card.png";
 import ImageRed from "../../public/img/png/red-card.png";
@@ -13,895 +13,215 @@ import ImageBalance from "../../public/img/png/balance.png";
 import Palestine from "../../public/img/png/palistaine.png";
 import imgPdf from "../../public/img/png/pngdow.png";
 import imgWord from "../../public/img/png/word.png";
-
 import "../style/HomeDashboard.scss";
+import "../style/ux.css";
 
-ChartJS.register(
-    ArcElement,
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    BarElement,
-    RadialLinearScale,
-    Title,
-    Tooltip,
-    Filler,
-    Legend
-);
+ChartJS.register(ArcElement, CategoryScale, LinearScale, PointElement, LineElement, BarElement, Title, Tooltip, Filler, Legend);
+
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'];
+const PALETTE = ['#f5b301', '#e5484d', '#5fb7ff', '#7fd8a4', '#c58af9', '#ff8f40', '#4dd4c6', '#d9e802'];
+const FONT = { family: 'Cairo' };
+const list = (r) => (Array.isArray(r.data) ? r.data : r.data?.data || []);
+
+// Options communes : textes lisibles sur fond sombre, axes en entiers
+const axisOptions = (title) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { left: 16, right: 8 } },
+    scales: {
+        x: { reverse: true, ticks: { color: '#e8e9ef', font: FONT }, grid: { color: 'rgba(255,255,255,.05)' } }, // janvier à droite (lecture arabe)
+        y: { beginAtZero: true, position: 'right', ticks: { color: '#a3a8bd', font: FONT, precision: 0 }, grid: { color: 'rgba(255,255,255,.07)' } },
+    },
+    plugins: {
+        title: { display: true, text: title, color: '#fff', font: { ...FONT, size: 20, weight: 'bold' } },
+        legend: { rtl: true, labels: { color: '#c9cddb', font: { ...FONT, size: 14 } } },
+        tooltip: { rtl: true, titleFont: FONT, bodyFont: FONT },
+    },
+});
+const roundOptions = (title) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+        title: { display: true, text: title, color: '#fff', font: { ...FONT, size: 20, weight: 'bold' } },
+        legend: { position: 'bottom', rtl: true, labels: { color: '#c9cddb', font: { ...FONT, size: 14 }, padding: 14 } },
+        tooltip: { rtl: true, titleFont: FONT, bodyFont: FONT },
+    },
+});
+
+function StatCard({ img, label, value, loading }) {
+    return (
+        <div className="mt-4 col-sm-6 col-xl-4">
+            <div className="d-flex align-items-center justify-content-around bg-secondary p-4 rounded">
+                <img src={img} style={{ height: '70px' }} alt="" />
+                <div className="ms-lg-3 text-center">
+                    <p className="mb-2 fw-bold fs-7">{label}</p>
+                    {loading
+                        ? <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293"><Skeleton height={30} width={40} /></SkeletonTheme>
+                        : <h3 className="mb-0 text-white fw-bold">{value}</h3>}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function ChartCard({ loading, empty, height = 280, children }) {
+    return (
+        <div className="p-4 rounded bg-secondary" style={{ height: height + 48 }}>
+            {loading ? (
+                <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293"><Skeleton height={height} /></SkeletonTheme>
+            ) : empty ? (
+                <div className="ux-empty" style={{ height }}>
+                    <i className="pi pi-chart-bar" aria-hidden="true" />
+                    <b>لا توجد مباريات في هذه السنة</b>
+                    <Link to="/dashboard/addMatche" className="ux-btn-primary"><i className="fa-solid fa-circle-plus" /> إضافة مباراة</Link>
+                </div>
+            ) : (
+                <div style={{ height }}>{children}</div>
+            )}
+        </div>
+    );
+}
+
+function DownloadCard({ href, download, img, title, hint }) {
+    return (
+        <div className="mt-4 col-sm-6 col-xl-4">
+            <a href={href} download={download} className="text-decoration-none">
+                <div className="d-flex align-items-center gap-3 bg-secondary p-3 rounded h-100">
+                    <img src={img} style={{ height: '56px' }} alt="" />
+                    <div className="flex-grow-1">
+                        <p className="mb-0 fw-bold fs-5 text-white">{title}</p>
+                        <small style={{ color: '#a3a8bd' }}>{hint}</small>
+                    </div>
+                    <i className="fa-solid fa-download fs-4" style={{ color: '#f5b301' }} aria-hidden="true" />
+                </div>
+            </a>
+        </div>
+    );
+}
 
 function Home() {
-
-    const [matche_01, setMatche_01] = useState();
-    const [matche_02, setMatche_02] = useState();
-    const [matche_03, setMatche_03] = useState();
-    const [matche_04, setMatche_04] = useState();
-    const [matche_05, setMatche_05] = useState();
-    const [matche_06, setMatche_06] = useState();
-    const [matche_07, setMatche_07] = useState();
-    const [avertData, setAvertData] = useState();
-    const [season, setSeason] = useState(new Date().getFullYear());
-    const [matcheSeason, setMatcheSeason] = useState();
-    const [loading, setLoading] = useState(true);
     const { user } = AuthUser();
-
-    const pageRef = useRef();
-
+    const [data, setData] = useState(null);
+    const [error, setError] = useState('');
+    const [season, setSeason] = useState(null);
 
     useEffect(() => {
-
-        axiosClinet.get('/matche')
-            .then((res) => {
-                const dataMatche = res.data.filter((m) => parseInt(m.user_id) == user?.id)
-
-                const filterMatch_season = dataMatche?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getFullYear() === parseInt(season);
-                });
-
-                const filteredMatches_01 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 0;
-                });
-
-                const filteredMatches_02 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 1;
-                });
-
-                
-                const filteredMatches_03 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 2;
-                });
-                const filteredMatches_04 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 3;
-                });
-                const filteredMatches_05 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 4;
-                });
-                const filteredMatches_06 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 5;
-                });
-                const filteredMatches_07 = filterMatch_season?.filter(match => {
-                    const matchDate = new Date(match.date);
-                    return matchDate.getMonth() === 6;
-                });
-                setMatche_01(filteredMatches_01?.map((m) => m?.id))
-                setMatche_02(filteredMatches_02?.map((m) => m?.id))
-                setMatche_03(filteredMatches_03?.map((m) => m?.id))
-                setMatche_04(filteredMatches_04?.map((m) => m?.id))
-                setMatche_05(filteredMatches_05?.map((m) => m?.id))
-                setMatche_06(filteredMatches_06?.map((m) => m?.id))
-                setMatche_07(filteredMatches_07?.map((m) => m?.id))
-
-                setMatcheSeason(filterMatch_season)
-                setLoading(false)
+        if (!user) return;
+        Promise.all(['/matche', '/avertissement', '/competition', '/category'].map((u) => axiosClinet.get(u).then(list)))
+            .then(([matches, averts, competitions, categories]) => {
+                const mine = (uid) => user.role === 'super_admin' || parseInt(uid, 10) === parseInt(user.id, 10);
+                setData({ matches: matches.filter((m) => mine(m.user_id)), averts, competitions, categories });
             })
+            .catch((e) => setError(e.response?.status === 429 ? 'طلبات كثيرة في وقت قصير. انتظر دقيقة ثم أعد تحميل الصفحة.' : 'تعذر تحميل الإحصائيات. أعد تحميل الصفحة.'));
+    }, [user]);
 
-        axiosClinet.get('/avertissement')
-            .then((res) => {
-                setAvertData(res.data.filter((a) => parseInt(a.matche.user_id) == user?.id))
-            });
+    // Années disponibles : celles qui ont des matchs, plus l'année en cours
+    const years = useMemo(() => {
+        const set = new Set([new Date().getFullYear()]);
+        (data?.matches || []).forEach((m) => { const y = new Date(m.date).getFullYear(); if (!isNaN(y)) set.add(y); });
+        return [...set].sort((a, b) => b - a);
+    }, [data]);
+    // Par défaut : l'année la plus récente qui contient des matchs
+    const year = season ?? (data?.matches?.length ? Math.max(...data.matches.map((m) => new Date(m.date).getFullYear()).filter((y) => !isNaN(y))) : new Date().getFullYear());
 
-    }, [user, season])
+    const stats = useMemo(() => {
+        if (!data) return null;
+        const matches = data.matches.filter((m) => new Date(m.date).getFullYear() === year);
+        const ids = new Set(matches.map((m) => m.id));
+        const monthOf = new Map(matches.map((m) => [m.id, new Date(m.date).getMonth()]));
+        const cards = data.averts.filter((a) => ids.has(parseInt(a.matche_id, 10)));
+        const perMonth = (rows) => MONTHS.map((_, i) => rows.filter((x) => x === i).length);
+        const countBy = (refs, key) => {
+            const known = refs.map((r) => ({ label: r.nom, n: matches.filter((m) => parseInt(m[key], 10) === r.id).length })).filter((x) => x.n > 0);
+            return { labels: known.map((x) => x.label), values: known.map((x) => x.n) };
+        };
+        return {
+            matches,
+            yellow: cards.filter((a) => a.type === 'G').length,
+            red: cards.filter((a) => a.type === 'R').length,
+            matchesPerMonth: perMonth(matches.map((m) => new Date(m.date).getMonth())),
+            yellowPerMonth: perMonth(cards.filter((a) => a.type === 'G').map((a) => monthOf.get(parseInt(a.matche_id, 10)))),
+            redPerMonth: perMonth(cards.filter((a) => a.type === 'R').map((a) => monthOf.get(parseInt(a.matche_id, 10)))),
+            competitions: countBy(data.competitions, 'competition_id'),
+            categories: countBy(data.categories, 'categorie_id'),
+        };
+    }, [data, year]);
 
-    const avertSeason = avertData?.filter((a) => matcheSeason?.some((m) => m.id === parseInt(a?.matche_id)))
-    const avert_G = avertSeason?.filter((a) => a.type === 'G')
-    const avert_R = avertSeason?.filter((a) => a.type === 'R')
-
-
-    const avert_01 = avertData?.filter((a) => matche_01?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_01_G = avert_01?.filter((a) => a.type === 'G')
-    const avert_01_R = avert_01?.filter((a) => a.type === 'R')
-
-    const avert_02 = avertData?.filter((a) => matche_02?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_02_G = avert_02?.filter((a) => a.type === 'G')
-    const avert_02_R = avert_02?.filter((a) => a.type === 'R')
-
-    const avert_03 = avertData?.filter((a) => matche_03?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_03_G = avert_03?.filter((a) => a.type === 'G')
-    const avert_03_R = avert_03?.filter((a) => a.type === 'R')
-
-    const avert_04 = avertData?.filter((a) => matche_04?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_04_G = avert_04?.filter((a) => a.type === 'G')
-    const avert_04_R = avert_04?.filter((a) => a.type === 'R')
-
-    const avert_05 = avertData?.filter((a) => matche_05?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_05_G = avert_05?.filter((a) => a.type === 'G')
-    const avert_05_R = avert_05?.filter((a) => a.type === 'R')
-
-    const avert_06 = avertData?.filter((a) => matche_06?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_06_G = avert_06?.filter((a) => a.type === 'G')
-    const avert_06_R = avert_06?.filter((a) => a.type === 'R')
-
-    const avert_07 = avertData?.filter((a) => matche_07?.some((m) => m === parseInt(a?.matche_id)))
-    const avert_07_G = avert_07?.filter((a) => a.type === 'G')
-    const avert_07_R = avert_07?.filter((a) => a.type === 'R')
-
-    const minim = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 1)
-    const cade = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 2)
-    const jenior = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 3)
-    const senior_1 = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 4)
-    const senior_2 = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 5)
-    const senior_3 = matcheSeason?.filter((m) => parseInt(m.categorie_id) === 6)
-
-    const compBotola = matcheSeason?.filter((m) => parseInt(m.competition_id) === 1)
-    const compKaas = matcheSeason?.filter((m) => parseInt(m.competition_id) === 2)
-
-    const options_Line = {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-            x: {
-                beginAtZero: true,
-                ticks: {
-                    color: 'white', // Change x-axis label color
-                    font: {
-                        family: 'El Messiri',
-                        size: 14,
-                    }
-                },
-            },
-            y: {
-                beginAtZero: true,
-                ticks: {
-                    color: '#6C7293', // Change x-axis label color
-                    callback: function (value) {
-                        return value.toLocaleString(); // Format the value as needed
-                    },
-                    font: {
-                        family: 'El Messiri',
-                        size: 14,
-                    }
-                },
-            },
-        },
-        plugins: {
-            title: {
-                display: true,
-                text: 'المبـاريــــــــات',
-                color: 'white',
-                font: {
-                    family: 'El Messiri',
-                    size: 25,
-                    weight: 'bold',
-                }
-            },
-            legend: {
-                labels: {
-                    color: '#6C7293', // Change legend text color
-                    font: {
-                        family: 'El Messiri',
-                        size: 16,
-                        weight: 'bold',
-                    }
-                },
-            },
-        },
-    };
-
-    const data_Line = {
-        labels: ['يوليوز', 'يونيو', 'ماي', 'ابريل', 'مارس', 'فبراير', 'يناير'],
-        datasets: [
-            {
-                fill: true,
-                label: 'عدد المباريات',
-                data: [matche_07?.length, matche_06?.length, matche_05?.length, matche_04?.length, matche_03?.length, matche_02?.length, matche_01?.length],
-                borderColor: 'rgb(53, 162, 235)',
-                backgroundColor: 'rgba(53, 162, 235, 0.5)',
-            },
-        ],
-    };
-
-    const data_Pie = {
-        labels: ['كأس العرش', 'البطولة'],
-        datasets: [
-            {
-                label: 'عدد المباريات',
-                data: [compKaas?.length, compBotola?.length],
-                backgroundColor: [
-                    '#ffb007',
-                    '#bf0231',
-                ],
-                borderColor: [
-                    '#c78802',
-                    '#8c0124',
-                ],
-                borderWidth: 1,
-            },
-        ],
-    };
-
-    const options_Pie = {
-        maintainAspectRatio: false,
-        plugins: {
-            title: {
-                display: true,
-                text: 'المنافسات',
-                color: 'white',
-                font: {
-                    family: 'El Messiri',
-                    size: 35,
-                    weight: 'bold',
-                }
-            },
-            legend: {
-                labels: {
-                    color: '#6C7293', // Change legend text color
-                    font: {
-                        family: 'El Messiri',
-                        size: 16,
-                        weight: 'bold',
-                    }
-                },
-            },
-        }
-    }
-
-    const optionsBar = {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-            x: {
-                beginAtZero: true,
-                ticks: {
-                    color: 'white', // Change x-axis label color
-                    font: {
-                        family: 'El Messiri',
-                        size: 14,
-                    }
-                },
-            },
-            y: {
-                beginAtZero: true,
-                precision: 0,
-                ticks: {
-                    color: '#6C7293',
-                    font: {
-                        family: 'El Messiri',
-                        size: 14,
-                    }
-                },
-            },
-        },
-
-        plugins: {
-            title: {
-                display: true,
-                text: 'البطـاقـــــــــات',
-                color: 'white',
-                font: {
-                    family: 'El Messiri',
-                    size: 25,
-                    weight: 'bold',
-                }
-            },
-            legend: {
-                labels: {
-                    color: '#6C7293', // Change legend text color
-                    font: {
-                        family: 'El Messiri',
-                        size: 16,
-                        weight: 'bold',
-                    }
-                },
-            },
-        },
-    }
-
-    const dataBar = {
-        labels: ['يوليوز', 'يونيو', 'ماي', 'ابريل', 'مارس', 'فبراير', 'يناير'],
-        datasets: [
-            {
-                label: 'البطاقات الصفراء',
-                data: [avert_07_G?.length, avert_06_G?.length, avert_05_G?.length, avert_04_G?.length, avert_03_G?.length, avert_02_G?.length, avert_01_G?.length],
-                backgroundColor: '#ffb007',
-                borderRadius: 3,
-            },
-            {
-                label: 'البطاقات الحمراء',
-                data: [avert_07_R?.length, avert_06_R?.length, avert_05_R?.length, avert_04_R?.length, avert_03_R?.length, avert_02_R?.length, avert_01_R?.length],
-                backgroundColor: '#EB1616',
-                borderRadius: 3,
-            },
-        ],
-    };
-
-    const dataPolarAria = {
-        labels: ['الصغار', 'الفتيان', 'الشبان', 'الشرفي الثاني', 'الشرفي الأول', 'الشرفي الممتاز'],
-        datasets: [
-            {
-                label: 'عدد المباريات',
-                data: [minim?.length, cade?.length, jenior?.length, senior_1?.length, senior_2?.length, senior_3?.length],
-                backgroundColor: [
-                    '#d9e802',
-                    '#e8ba02',
-                    '#e86d02',
-                    '#e83b02',
-                    '#e31b05',
-                    '#bd0808',
-                ],
-                borderWidth: 1,
-            },
-        ],
-    };
-
-    const optionsPolarAria = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            title: {
-                display: true,
-                text: 'الفئــــــــات',
-                color: 'white',
-                font: {
-                    family: 'El Messiri',
-                    size: 35,
-                    weight: 'bold',
-                }
-            },
-            legend: {
-                labels: {
-                    color: '#6C7293', // Change legend text color
-                    font: {
-                        family: 'El Messiri',
-                        size: 16,
-                        weight: 'bold',
-                    }
-                },
-            },
-        },
-    }
-
-    const handelSelect = (e) => {
-        setSeason(e.target.value)
-        setLoading(true)
-    }
-
+    const loading = !stats && !error;
+    const empty = stats && stats.matches.length === 0;
+    const round = (s) => ({ labels: s.labels, datasets: [{ label: 'عدد المباريات', data: s.values, backgroundColor: PALETTE, borderColor: '#191c24', borderWidth: 2 }] });
 
     return (
-        <>
-            {/* <!-- Sale & Revenue Start --> */}
+        <div className="px-4 pt-4 container-fluid">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <h1 className="mb-0 text-white fw-bold" style={{ fontSize: 24 }}>إحصائيات سنة {year}</h1>
+                <label className="d-flex align-items-center gap-2 mb-0" style={{ color: '#c9cddb' }}>
+                    السنة
+                    <select className="form-select" style={{ width: 130 }} value={year} onChange={(e) => setSeason(parseInt(e.target.value, 10))}>
+                        {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                </label>
+            </div>
+            {error && <div className="mt-3 p-3 rounded" style={{ background: '#3a1d20', color: '#ff8b8e' }} role="alert">{error}</div>}
 
-            < div class="px-4 pt-4 container-fluid" ref={pageRef} id="myDIV">
-                <select class="form-select text-center" aria-label="Default select example" onChange={handelSelect}>
-                    <option value={parseInt(new Date().getFullYear())} selected >{new Date().getFullYear()}</option>
-                    <option value={parseInt(new Date().getFullYear()) - 1} >{parseInt(new Date().getFullYear()) - 1}</option>
-                    <option value={parseInt(new Date().getFullYear()) - 2} >{parseInt(new Date().getFullYear()) - 2}</option>
-                    <option value={parseInt(new Date().getFullYear()) - 3} >{parseInt(new Date().getFullYear()) - 3}</option>
-                </select>
-                <div class="row">
-                    {
-                        loading ?
-                            <div className="mt-4 col-sm-6 col-xl-4">
-                                <div class="bg-secondary p-4 rounded">
-                                    <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                        <div className="mx-2 row">
-                                            <div className="col-3">
-                                                <Skeleton height={70} />
-                                            </div>
-                                            <div className="col-9">
-                                                <Skeleton height={33} />
-                                                <Skeleton height={33} width={33} />
-                                            </div>
-                                        </div>
+            <div className="row">
+                <StatCard img={ImageMatche} label="عدد المباريات" value={stats?.matches.length} loading={loading} />
+                <StatCard img={ImageYellow} label="عدد البطاقات الصفراء" value={stats?.yellow} loading={loading} />
+                <StatCard img={ImageRed} label="عدد البطاقات الحمراء" value={stats?.red} loading={loading} />
+            </div>
 
-                                    </SkeletonTheme>
-                                </div>
-                            </div>
-                            :
-                            <div className="mt-4 col-sm-6 col-xl-4">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-4 rounded">
-                                    <img src={ImageYellow} style={{ height: '75px' }} alt="" />
-                                    <div class="ms-lg-3">
-                                        <p class="mb-2 fw-bold fs-7">عدد البطاقات الصفراء</p>
-                                        <h6 class="mb-0">{avert_G?.length}</h6>
-                                    </div>
-                                </div>
-                            </div>
-                    }
-                    {
-                        loading ?
-                            <div className="mt-4 col-sm-6 col-xl-4">
-                                <div class="bg-secondary p-4 rounded">
-                                    <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                        <div className="mx-2 row">
-                                            <div className="col-3">
-                                                <Skeleton height={70} />
-                                            </div>
-                                            <div className="col-9">
-                                                <Skeleton height={33} />
-                                                <Skeleton height={33} width={33} />
-                                            </div>
-                                        </div>
-
-                                    </SkeletonTheme>
-                                </div>
-                            </div>
-                            :
-                            <div className="mt-4 col-sm-6 col-xl-4">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-4 rounded">
-                                    <img src={ImageRed} style={{ height: '75px' }} alt="" />
-                                    <div class="ms-lg-3">
-                                        <p class="mb-2 fw-bold text-center fs-7">عدد البطاقات الحمراء</p>
-                                        <h6 class="mb-0">{avert_R?.length}</h6>
-                                    </div>
-                                </div>
-                            </div>}
-                    {
-                        loading ?
-
-                            <div className="mt-4 col-sm-6 col-md-12 col-xl-4">
-                                <div class="bg-secondary p-4 rounded">
-                                    <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                        <div className="mx-2 row">
-                                            <div className="col-3">
-                                                <Skeleton height={70} />
-                                            </div>
-                                            <div className="col-9">
-                                                <Skeleton height={33} />
-                                                <Skeleton height={33} width={33} />
-                                            </div>
-                                        </div>
-
-                                    </SkeletonTheme>
-                                </div>
-                            </div>
-                            :
-                            <div className="mt-4 col-sm-6 col-xl-4">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-4 rounded">
-                                    <img src={ImageMatche} style={{ height: '75px' }} alt="" />
-                                    <div class="ms-lg-3">
-                                        <p class="mb-2 fw-bold text-center fs-7">عدد  المباريات</p>
-                                        <h6 class="mb-0">{matcheSeason?.length}</h6>
-                                    </div>
-                                </div>
-                            </div>}
+            <div className="row">
+                <div className="mt-4 col-md-6">
+                    <ChartCard loading={loading} empty={empty}>
+                        {stats && <Line options={axisOptions('المباريات حسب الشهر')} data={{
+                            labels: MONTHS,
+                            datasets: [{ fill: true, label: 'عدد المباريات', data: stats.matchesPerMonth, borderColor: '#5fb7ff', backgroundColor: 'rgba(95,183,255,.25)', tension: 0.3 }],
+                        }} />}
+                    </ChartCard>
                 </div>
-                <div class="row">
-                    <div class="mt-4 col-md-6 col-xl-6"  >
-                        <div class="d-flex align-items-center justify-content-center bg-secondary p-4 rounded">
-                            {
-                                loading ?
-                                    <>
-                                        <div className="d-lg-block d-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="">
-                                                    <div className="mt-2 mb-3 d-flex justify-content-center col-12">
-                                                        <Skeleton height={23} width={95} />
-                                                    </div>
-                                                </div>
-                                                <div className="d-flex justidy-content-center row">
-                                                    <div className="mt-5 col-1">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="pe-0 col-1">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 col-1">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="mt-2 pe-0 col-1">
-                                                        <Skeleton height={142} width={25} />
-                                                    </div>
-                                                    <div className="col-1">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 pe-0 col-1">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 col-1">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="mt-4 pe-0 col-1">
-                                                        <Skeleton height={126} width={25} />
-                                                    </div>
-                                                    <div className="mt-3 col-1">
-                                                        <Skeleton height={134} width={25} />
-                                                    </div>
-                                                    <div className="pe-0 col-1">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 col-1">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="pe-0 col-1">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                </div>
-                                                <div className="row">
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-
-                                        {/* Skeleton Loading Mobile */}
-                                        <div className="d-lg-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-
-                                                <div className="mt-2 mb-3 d-flex justify-content-center col-12">
-                                                    <Skeleton height={23} width={95} />
-                                                </div>
-
-                                                <div className="d-flex justify-content-center me-1 row col-12">
-                                                    <div className="mt-5 col-2">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="pe-0 col-2">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 col-2">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                    <div className="mt-2 pe-0 col-2">
-                                                        <Skeleton height={142} width={25} />
-                                                    </div>
-                                                    <div className="col-2">
-                                                        <Skeleton height={150} width={25} />
-                                                    </div>
-                                                    <div className="mt-5 pe-0 col-2">
-                                                        <Skeleton height={102} width={25} />
-                                                    </div>
-                                                </div>
-
-                                                <div className="row">
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={51} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={51} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={51} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={51} />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-                                    </>
-
-                                    :
-
-                                    <Bar data={dataBar} options={optionsBar} height={237} />
-                            }
-                        </div>
-                    </div>
-                    <div class="col-sm-6 mt-4 col-xl-6" >
-                        <div class="d-flex align-items-center justify-content-center bg-secondary p-4 rounded">
-                            {
-                                loading ?
-                                    <>
-                                        <div className="d-lg-block d-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={23} width={95} />
-                                                    </div>
-                                                </div>
-                                                <div className="mt-2 d-flex justify-content-center me-1 row">
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={23} width={85} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={23} width={85} />
-                                                    </div>
-                                                </div>
-                                                <div className="mt-3 row">
-                                                    <Skeleton height={107} width={450} />
-                                                </div>
-                                                <div className="row">
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                    <div className="mt-2 col-2">
-                                                        <Skeleton height={20} width={54} />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-
-                                        {/* Skeleton Loading Mobile */}
-                                        <div className="d-lg-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="mt-2 d-flex justify-content-center col-12">
-                                                    <Skeleton height={23} width={95} />
-                                                </div>
-
-                                                <div className="mt-2 d-flex justify-content-around">
-                                                    <div className="mt-2 col-4">
-                                                        <Skeleton height={23} width={85} />
-                                                    </div>
-                                                    <div className="mt-2 col-4">
-                                                        <Skeleton height={23} width={85} />
-                                                    </div>
-                                                </div>
-
-                                                <div className="mt-3">
-                                                    <Skeleton height={107} width="100%" />
-                                                </div>
-                                                <div className="me-0 row col-12">
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={43} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={43} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={43} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={20} width={43} />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-                                    </>
-
-                                    :
-
-                                    <Line options={options_Line} data={data_Line} height={237} />
-                            }
-                        </div>
-                    </div>
-                    <div className="mt-4 col-sm-12 col-xl-5" >
-                        <div className="p-4 rounded d-flex align-items-center justify-content-center bg-secondary">
-                            {
-                                loading ?
-                                    <>
-                                        <div className="d-lg-block d-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={33} width={150} />
-                                                    </div>
-                                                </div>
-                                                <div className="mt-3 d-flex justify-content-around row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={23} width={100} />
-                                                    </div>
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={23} width={100} />
-                                                    </div>
-                                                </div>
-                                                <div className="m-1 row">
-                                                    <div className="d-flex justify-content-center">
-                                                        <Skeleton height={343} width={343} circle />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-
-                                        {/* Skeleton Loading Mobile */}
-                                        <div className="d-lg-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={33} width={150} />
-                                                    </div>
-                                                </div>
-                                                <div className="mt-3 d-flex justify-content-around row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={23} width={95} />
-                                                    </div>
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={23} width={95} />
-                                                    </div>
-                                                </div>
-                                                <div className="m-1 row">
-                                                    <div className="d-flex justify-content-center">
-                                                        <Skeleton height={250} width={250} circle />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-                                    </>
-                                    :
-                                    <Pie data={data_Pie} options={options_Pie} style={{ height: '450px' }} />
-                            }
-                        </div>
-
-                        <div class="d-flex align-items-center justify-content-around bg-secondary mt-4 p-4 rounded" style={{ fontFamily: 'Amiri Quran' }}>
-                            <img src={ImageBalance} style={{ height: '42px' }} alt="" />
-                            <div class="">
-                                <p class="mb-0 text-white text-center fs-5">"وَإِذَا حَكَمْتُم بَيْنَ النَّاسِ أَن تَحْكُمُوا بِالْعَدْلِ"</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="mt-4 col-sm-12 col-xl-7" >
-                        <div className="p-4 rounded d-flex align-items-center justify-content-center bg-secondary">
-                            {
-                                loading ?
-
-                                    <>
-                                        <div className="d-lg-block d-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={33} width={150} />
-                                                    </div>
-                                                </div>
-                                                <div className="container d-flex justify-content-center ms-4">
-                                                    <div className="mt-3 d-flex justify-content-around row">
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={100} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={100} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={100} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={100} />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={23} width={120} />
-                                                    </div>
-                                                    <div className="mt-2 col-3">
-                                                        <Skeleton height={23} width={120} />
-                                                    </div>
-                                                </div>
-                                                <div className="m-1 row">
-                                                    <div className="d-flex justify-content-center">
-                                                        <Skeleton height={422} width={422} circle />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-
-                                        {/* Skeleton Loading Mobile */}
-                                        <div className="d-lg-none">
-                                            <SkeletonTheme baseColor="#3a3f5c" highlightColor="#6C7293">
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 d-flex justify-content-center col-3">
-                                                        <Skeleton height={33} width={150} />
-                                                    </div>
-                                                </div>
-                                                <div className="d-flex justify-content-around col-12">
-                                                    <div className="mt-3 d-flex justify-content-between row col-12">
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={55} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={55} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={55} />
-                                                        </div>
-                                                        <div className="mt-2 d-flex justify-content-center col-3">
-                                                            <Skeleton height={23} width={55} />
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                                <div className="d-flex justify-content-center row">
-                                                    <div className="mt-2 col-5">
-                                                        <Skeleton height={23} width={100} />
-                                                    </div>
-                                                    <div className="mt-2 col-5">
-                                                        <Skeleton height={23} width={100} />
-                                                    </div>
-                                                </div>
-                                                <div className="m-1 row">
-                                                    <div className="d-flex justify-content-center">
-                                                        <Skeleton height={250} width={250} circle />
-                                                    </div>
-                                                </div>
-                                            </SkeletonTheme>
-                                        </div>
-                                    </>
-
-                                    :
-
-                                    <PolarArea data={dataPolarAria} options={optionsPolarAria} height={565} />
-                            }
-                        </div>
-                    </div>
+                <div className="mt-4 col-md-6">
+                    <ChartCard loading={loading} empty={empty}>
+                        {stats && <Bar options={axisOptions('البطاقات حسب الشهر')} data={{
+                            labels: MONTHS,
+                            datasets: [
+                                { label: 'البطاقات الصفراء', data: stats.yellowPerMonth, backgroundColor: '#f5b301', borderRadius: 3 },
+                                { label: 'البطاقات الحمراء', data: stats.redPerMonth, backgroundColor: '#e5484d', borderRadius: 3 },
+                            ],
+                        }} />}
+                    </ChartCard>
                 </div>
-                
-                <div class="row">
-                            <div className="mt-4 col-sm-6 col-xl-4" style={{ cursor : 'pointer'}}>
-                                <a href="files/transport.pdf" download="المسافة بالكيلومتر بين المدن المنضوية تحت لواء عصبة سوس لكرة القدم 2016-2017">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-1 px-2 rounded download-file">
-                                    <img src={imgPdf} style={{ height: '75px' }} alt="" />
-                                    <div class="ms-lg-3 mt-2 download-file-text">
-                                        <p class="mb-2 fw-bold fs-5">تعويضات التنقل</p>
-                                    </div>
-                                </div>
-                                </a>
-                            </div>
-                            
-                            <div className="mt-4 col-sm-6 col-xl-4" style={{ cursor : 'pointer'}}>
-                                <a href="files/Rapport.docx" download="rapport du match format exploitable">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-2 px-2 rounded download-file">
-                                    <img src={imgWord} style={{ height: '67px' }} alt="" />
-                                    <div class="ms-lg-3 mt-2 download-file-text">
-                                        <p class="mb-2 fw-bold fs-5">نمودج التقرير</p>
-                                    </div>
-                                </div>
-                                </a>
-                            </div>
-                            
-                            <div className="mt-4 col-sm-6 col-xl-4" style={{ cursor : 'pointer'}}>
-                                <a href="files/reçu.pdf" download="توصيل">
-                                <div class="d-flex align-items-center justify-content-around bg-secondary p-1 px-2 rounded download-file">
-                                    <img src={imgPdf} style={{ height: '75px' }} alt="" />
-                                    <div class="ms-lg-3 mt-2 download-file-text">
-                                        <p class="mb-2 fw-bold fs-5">نمودج التوصيل</p>
-                                    </div>
-                                </div>
-                                </a>
-                            </div>
-                            
+                <div className="mt-4 col-md-6">
+                    <ChartCard loading={loading} empty={empty} height={320}>
+                        {stats && <Doughnut options={roundOptions('المنافسات')} data={round(stats.competitions)} />}
+                    </ChartCard>
                 </div>
-                        <div class="d-flex align-items-center justify-content-around bg-secondary bg-white mt-4 p-2 rounded" style={{ fontFamily: 'El Messiri', color:'red' }}>
-                            <img src={Palestine} style={{ height: '45px' }} alt="" />
-                            <div class="">
-                                <p class="mb-0 text-center">" بلادهم عرضة للضّياع وأمّتهم عرضة للفنا "</p>
-                            </div>
-                        </div>
-            </div >
-            {/* <!-- Sale & Revenue End --> */}
-            
-        </>
-    )
+                <div className="mt-4 col-md-6">
+                    <ChartCard loading={loading} empty={empty} height={320}>
+                        {stats && <Doughnut options={roundOptions('الفئات')} data={round(stats.categories)} />}
+                    </ChartCard>
+                </div>
+            </div>
+
+            <div className="d-flex align-items-center justify-content-around bg-secondary mt-4 p-4 rounded" style={{ fontFamily: 'Amiri Quran' }}>
+                <img src={ImageBalance} style={{ height: '42px' }} alt="" />
+                <p className="mb-0 text-white text-center fs-5">"وَإِذَا حَكَمْتُم بَيْنَ النَّاسِ أَن تَحْكُمُوا بِالْعَدْلِ"</p>
+            </div>
+
+            <h2 className="mt-4 mb-0 text-white fw-bold" style={{ fontSize: 19 }}>وثائق مفيدة</h2>
+            <div className="row">
+                <DownloadCard href="files/transport.pdf" download="المسافة بالكيلومتر بين المدن المنضوية تحت لواء عصبة سوس لكرة القدم 2016-2017"
+                    img={imgPdf} title="تعويضات التنقل" hint="تحميل ملف PDF" />
+                <DownloadCard href="files/Rapport.docx" download="rapport du match format exploitable"
+                    img={imgWord} title="نموذج التقرير" hint="تحميل ملف Word قابل للتعديل" />
+                <DownloadCard href="files/reçu.pdf" download="توصيل" img={imgPdf} title="نموذج التوصيل" hint="تحميل ملف PDF" />
+            </div>
+
+            <div className="d-flex align-items-center justify-content-around bg-white mt-4 p-2 rounded" style={{ fontFamily: 'El Messiri', color: 'red' }}>
+                <img src={Palestine} style={{ height: '45px' }} alt="" />
+                <p className="mb-0 text-center">" بلادهم عرضة للضّياع وأمّتهم عرضة للفنا "</p>
+            </div>
+        </div>
+    );
 }
+
 export default Home;

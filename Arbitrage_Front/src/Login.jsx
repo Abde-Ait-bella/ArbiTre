@@ -3,6 +3,7 @@ import { axiosClinet } from "./Api/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthUser } from "./AuthContext";
 import Logo from "./Component/Utils/Logo";
+import "./style/ux.css";
 import { showSuccessToast, showAccessDeniedToast } from "./Component/Utils/ToastProvider";
 
 // Styles CSS pour les champs en erreur
@@ -236,7 +237,7 @@ function Login() {
                                                 </div>
                                             )}
                                             <div className="mb-5 d-flex align-items-center justify-content-between">
-                                                <span className="pt-2 fs-2 fw-bold">ت الدخول</span>
+                                                <h1 className="pt-2 mb-0 fs-2 fw-bold text-white">تسجيل الدخول</h1>
                                                 <Link to="/" className="logo">
                                                     <Logo variant="red" size="medium" className="text-primary" />
                                                 </Link>
@@ -260,8 +261,8 @@ function Login() {
                                                 </p>
                                             )}
 
-                                            <div className="mb-4 form-floating d-flex align-items-center justify-content-around">
-                                                <div className={`form-floating col-10 ${errors?.password ? 'has-error' : ''}`}>
+                                            <div className="mb-4">
+                                                <div className={`form-floating position-relative ${errors?.password ? 'has-error' : ''}`}>
                                                     <input 
                                                         type={inputType} 
                                                         name="password" 
@@ -270,10 +271,15 @@ function Login() {
                                                         id="floatingPassword" 
                                                         placeholder="Password" 
                                                         onChange={handelCHange} 
+                                                        style={{ paddingLeft: '3rem' }}
                                                     />
                                                     <label style={{right: "0"}} htmlFor="floatingPassword">الرمز السري</label>
+                                                    {/* Afficher / masquer le mot de passe, à l'intérieur du champ */}
+                                                    <button type="button" onClick={togglePassword} aria-label={visible ? 'إخفاء الرمز السري' : 'إظهار الرمز السري'}
+                                                        style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#a3a8bd', padding: 8, zIndex: 5 }}>
+                                                        <i className={iconType} aria-hidden="true"></i>
+                                                    </button>
                                                 </div>
-                                                <i className={`${iconType} me-2`} onClick={togglePassword} ></i>
                                             </div>
                                             
                                             {errors?.password && (
@@ -289,7 +295,7 @@ function Login() {
                                             </div>
                                             <button 
                                                 type="submit" 
-                                                className="py-3 mb-4 btn btn-danger w-100 fw-bold" 
+                                                className="py-3 mb-4 ux-btn-primary w-100" style={{ height: 52 }} 
                                                 disabled={loadingLogin}
                                             >
                                                 {!loadingLogin ? 'تسجيل الدخول' : 'جاري التحميل...'}

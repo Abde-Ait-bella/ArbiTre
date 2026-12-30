@@ -11,6 +11,15 @@ import { Dropdown } from 'primereact/dropdown';
 // Import des composants de filtre
 import { DateFilterComponent, TextFilterComponent, DropdownFilterComponent } from './FilterComponents';
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton';
+import '../../style/ux.css';
+
+const MOBILE = 768;
+const PAGE = 10;
+// Texte cherchable d'une valeur (les dates au format affiché jj/mm/aaaa)
+const searchable = (v) => {
+    if (v instanceof Date) return `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}/${v.getFullYear()}`;
+    return v == null ? '' : String(v);
+};
 
 const DataTableTemplate = ({
     title,
@@ -26,7 +35,8 @@ const DataTableTemplate = ({
     showAddButton = true,
     selectionMode,
     selection,
-    onSelectionChange
+    onSelectionChange,
+    mobileCard, // (ligne) => JSX : sur téléphone, la liste s'affiche en cartes au lieu du tableau
 }) => {
     // Assurer que data est un tableau
     const [processedData, setProcessedData] = useState([]);
@@ -61,7 +71,13 @@ const DataTableTemplate = ({
         }, { global: { value: null, matchMode: FilterMatchMode.CONTAINS }})
     );
     const [globalFilterValue, setGlobalFilterValue] = useState('');
-    const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+    const [isMobile, setIsMobile] = useState(window.innerWidth < MOBILE);
+    const [shown, setShown] = useState(PAGE);
+    useEffect(() => {
+        const onResize = () => setIsMobile(window.innerWidth < MOBILE);
+        window.addEventListener('resize', onResize);
+        return () => window.removeEventListener('resize', onResize);
+    }, []);
 
     // Gérer le changement de filtre global
     const onGlobalFilterChange = (e) => {
@@ -70,7 +86,35 @@ const DataTableTemplate = ({
         _filters['global'].value = value;
         setFilters(_filters);
         setGlobalFilterValue(value);
+        setShown(PAGE);
     };
+
+    // Carte générée à partir des colonnes quand la liste n'en fournit pas : « عنوان العمود : القيمة »
+    const autoCard = (row) => {
+        const value = (col) => (col.body ? col.body(row) : searchable(row[col.field]));
+        const data = columns.filter((c) => c.field !== 'actions');
+        const actions = columns.find((c) => c.field === 'actions');
+        return (
+            <>
+                <div className="ux-card-title">{value(data[0])}</div>
+                <div className="ux-card-meta" style={{ flexDirection: 'column', gap: 4 }}>
+                    {data.slice(1).map((c) => <span key={c.field}><b style={{ color: '#c9cddb' }}>{c.header} :</b> {value(c)}</span>)}
+                </div>
+                {actions && <div className="ux-card-actions">{actions.body(row)}</div>}
+            </>
+        );
+    };
+
+    // État vide : message clair et bouton d'ajout, plutôt qu'un tableau vide
+    const emptyState = (
+        <div className="ux-empty">
+            <i className="pi pi-inbox" aria-hidden="true" />
+            <b>{globalFilterValue ? 'لا توجد نتائج لهذا البحث' : (emptyMessage || 'لا توجد بيانات بعد')}</b>
+            {!globalFilterValue && showAddButton && addButtonPath && (
+                <Link to={addButtonPath} className="ux-btn-primary"><i className="fa-solid fa-circle-plus" /> {addButtonLabel}</Link>
+            )}
+        </div>
+    );
 
     // Header du tableau avec recherche globale et bouton d'ajout
     const renderHeader = () => {
@@ -119,15 +163,14 @@ const DataTableTemplate = ({
         
         const dropdownOptions = isMobile
             ? [
-                { label: '5', value: 5 },
                 { label: '10', value: 10 },
-                { label: '15', value: 15 }
+                { label: '20', value: 20 },
+                { label: '50', value: 50 }
             ]
             : [
-                { label: '5 عناصر', value: 5 },
                 { label: '10 عناصر', value: 10 },
-                { label: '15 عنصر', value: 15 },
-                { label: '20 عنصر', value: 20 }
+                { label: '20 عنصر', value: 20 },
+                { label: '50 عنصر', value: 50 }
             ];
 
         return (
@@ -160,18 +203,38 @@ const DataTableTemplate = ({
                         <Skeleton height={60} count={1} className="mb-4" />
                         <Skeleton height={40} count={5} />
                     </SkeletonTheme>
+                ) : isMobile ? (
+                    <>
+                        {renderHeader()}
+                        {(() => {
+                            const q = globalFilterValue.trim().toLowerCase();
+                            const rows = q
+                                ? processedData.filter((r) => (globalSearchFields || []).some((k) => searchable(r[k]).toLowerCase().includes(q)))
+                                : processedData;
+                            if (!rows.length) return emptyState;
+                            return (
+                                <div className="ux-cards">
+                                    {rows.slice(0, shown).map((r) => <div key={r.id} className="ux-card">{(mobileCard || autoCard)(r)}</div>)}
+                                    <p className="ux-count">عرض {Math.min(shown, rows.length)} من {rows.length}</p>
+                                    {shown < rows.length && (
+                                        <button type="button" className="ux-btn-ghost ux-more" onClick={() => setShown(shown + PAGE)}>عرض المزيد</button>
+                                    )}
+                                </div>
+                            );
+                        })()}
+                    </>
                 ) : (
                     <DataTable
                         value={processedData}
                         dataKey="id"
                         paginator
-                        rows={5}
-                        rowsPerPageOptions={[5, 10, 15, 20]}
+                        rows={PAGE}
+                        rowsPerPageOptions={[10, 20, 50]}
                         header={renderHeader()}
                         globalFilterFields={globalSearchFields}
                         filters={filters}
                         onFilter={(e) => setFilters(e.filters)}
-                        emptyMessage={emptyMessage || "لا توجد بيانات متاحة"}
+                        emptyMessage={emptyState}
                         loading={loading}
                         rowHover
                         responsiveLayout="scroll"

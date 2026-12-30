@@ -1,4 +1,8 @@
 import React from 'react';
+import '../../style/ux.css';
+
+// Astérisque des champs obligatoires (tous les champs des schémas actuels le sont)
+const Req = ({ show }) => (show ? <span className="ux-req" aria-hidden="true"> *</span> : null);
 
 // Composant Input avec validation et limite de caractères (mis à jour)
 export const FormInput = ({ 
@@ -12,6 +16,7 @@ export const FormInput = ({
   icon = null,
   maxLength,
   showCharCount = false,
+  required = true,
   ...props 
 }) => {
   const [charCount, setCharCount] = React.useState(0);
@@ -21,7 +26,7 @@ export const FormInput = ({
       {label && (
         <label htmlFor={name} className="text-white form-label fw-bold">
           {icon && <i className={`${icon} ms-2`}></i>}
-          {label}
+          {label}<Req show={required} />
           {showCharCount && maxLength && (
             <span className="text-white-50 ms-2 small">
               ({charCount}/{maxLength})
@@ -72,13 +77,14 @@ export const FormSelect = ({
   placeholder = 'اختر...',
   className = '',
   icon = null,
+  required = true,
   ...props 
 }) => (
   <div className={`mb-3 ${className}`}>
     {label && (
       <label htmlFor={name} className="text-white form-label fw-bold">
         {icon && <i className={`${icon} ms-2`}></i>}
-        {label}
+        {label}<Req show={required} />
       </label>
     )}
     <div className="position-relative">
@@ -116,13 +122,14 @@ export const FormNumber = ({
   icon = null,
   min = 0,
   max,
+  required = true,
   ...props 
 }) => (
   <div className={`mb-3 ${className}`}>
     {label && (
       <label htmlFor={name} className="text-white form-label fw-bold">
         {icon && <i className={`${icon} ms-2`}></i>}
-        {label}
+        {label}<Req show={required} />
       </label>
     )}
     <div className="position-relative">
@@ -160,7 +167,7 @@ export const SubmitButton = ({
   loading, 
   text = 'إضــــافة', 
   loadingText = 'جاري الإضافة...', 
-  className = 'px-5 py-2 btn btn-danger fw-bold modern-btn',
+  className = 'px-5 ux-btn-primary',
   icon = 'fas fa-plus'
 }) => (
   <button 

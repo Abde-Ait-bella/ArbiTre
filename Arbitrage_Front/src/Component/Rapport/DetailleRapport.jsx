@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useParams } from "react-router-dom";
 import "../../style/Rapport/DetailleRapport.css";
+import "../../style/ux.css";
 import { useState } from "react";
 import { Header } from "./AddRapport/HeaderRapport";
 import { axiosClinet } from "../../Api/axios";
@@ -74,6 +75,10 @@ function DetailleRapport() {
   const avertissemetR = avertissemets?.filter(
     (a) => parseInt(a.matche_id) == parseInt(id) && a.type == "R"
   );
+  // Blocs sans données : masqués à l'écran, gardés à l'impression (formulaire officiel)
+  const hasPenalties = (penalty || []).some((p) => parseInt(p.matche_id) == parseInt(id));
+  const hasExpulsions = (avertissemetR || []).length > 0;
+
   const changementClub1 = changements?.filter(
     (ch) =>
       parseInt(ch.matche_id) == parseInt(id) &&
@@ -488,7 +493,7 @@ function DetailleRapport() {
                           </tbody>
                         </table>
                       </div>
-                      <div className="table-responsive">
+                      <div className={`table-responsive ${hasExpulsions ? '' : 'ux-empty-block'}`}>
                         <table className="table table-bordered">
                           <thead>
                             <tr>
@@ -689,7 +694,7 @@ function DetailleRapport() {
                         </div>
                       </div>
                       {/* penalty table */}
-                      <div className="col-md">
+                      <div className={`col-md ${hasPenalties ? '' : 'ux-empty-block'}`}>
                         <div className="table-responsive">
                           <div className="col-md-12 me-0 row">
                             <div className="p-0 sub-table-1">

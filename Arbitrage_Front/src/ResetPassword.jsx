@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react"
 import { useParams, useSearchParams } from "react-router-dom";
+import "./style/ux.css";
 import { axiosClinet } from "./Api/axios";
 import Logo from "./Component/Utils/Logo";
 
@@ -108,7 +109,7 @@ function ResetPassword() {
                                         <label for="floatingPassword2">تأكيد الرمز السري </label>
                                     </div>
                                 </div>
-                                <button type="submit" className="py-3 mb-4 btn btn-danger w-100 fw-bold" onClick={handleSubmit}>إرســـــــــال
+                                <button type="submit" className="py-3 mb-4 ux-btn-primary w-100" style={{ height: 52 }} onClick={handleSubmit}>إرســـــــــال
                                     {loading ? (
                                         <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
                                             <span className="sr-only">Loading...</span>

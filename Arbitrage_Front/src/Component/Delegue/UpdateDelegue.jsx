@@ -138,7 +138,7 @@ function UpdateDelegue() {
             <div className="text-center col-sm-12 col-xl-6">
                 <div className="p-4 rounded bg-secondary h-100">
                     <div className="mb-3 d-flex justify-content-start">
-                        <Link to="/dashboard/composants/delegue" className="px-4 mb-3 btn btn-danger">
+                        <Link to="/dashboard/composants/delegue" className="mb-3 ux-btn-ghost">
                             <i className="fa-solid fa-arrow-right ms-2"></i>
                             رجـــوع
                         </Link>

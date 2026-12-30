@@ -1,26 +1,6 @@
-import React from "react";
-import { Link } from "react-router-dom";
+import FlashRedirect from '../Utils/FlashRedirect';
 
-function DeletedClub() {
-
-
-
-    return (
-        <>
-            <div className="mt-5 d-flex justify-content-center">
-                <div class="row col-md-12 d-flex d-flex justify-content-center">
-                    <div class="col-lg-6 col-md-12 col-xl-6">
-                        <div class="bg-secondary rounded d-flex align-items-center justify-content-between p-4">
-                            <div class="ms-3">
-                                <p class="mb-2 text-warning fs-2 fw-bold">تم الحدف بنجاح</p>
-                                <Link to="/dashboard/composants/clubs" class="btn btn-danger pt-1 mt-3 px-4"> التالي<i class="fa-solid fa-caret-left me-2 pt-1"></i></Link>
-                            </div>
-                            <i class="fa-solid fa-check-to-slot fa-3x text-danger"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </>
-    )
+// Notification puis retour direct à la liste (plus de page intermédiaire)
+export default function DeletedClub() {
+    return <FlashRedirect to="/dashboard/composants/clubs" message="تم الحذف بنجاح" />;
 }
-export default DeletedClub;

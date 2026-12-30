@@ -164,7 +164,7 @@ const Settings = () => {
                                     </div>
                                     {errors?.name   && <p className="text-danger text-center mb-0">{errors?.name}</p>}
                                     <div className="mt-5">
-                                        <button type="submit" class="btn btn-danger pe-5 ps-5">تعديــل
+                                        <button type="submit" className="ux-btn-primary px-5">تعديــل
                                             {loading ? (
                                                 <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
                                                     <span className="sr-only">Loading...</span>
@@ -201,7 +201,7 @@ const Settings = () => {
                                     </div>
                                     {errors?.new_password && <p className="text-danger me-3 text-center">{errors?.new_password}</p>}
                                     <div className="mt-5">
-                                        <button type="submit" class="btn btn-danger pe-5 ps-5">تعديــل
+                                        <button type="submit" className="ux-btn-primary px-5">تعديــل
                                             {loading ? (
                                                 <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
                                                     <span className="sr-only">Loading...</span>

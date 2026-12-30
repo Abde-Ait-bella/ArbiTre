@@ -1,4 +1,5 @@
 import { React, useEffect, useState } from "react";
+import "./style/ux.css";
 import { axiosClinet } from "./Api/axios";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import Logo from "./Component/Utils/Logo";
@@ -94,7 +95,7 @@ function ForgotPassword() {
                                         <label for="floatingInput">البريد الالكتروني</label>
                                     </div>
                                     {errors?.email && <p className="text-danger me-3">{errors?.email}</p>}
-                                    <button type="submit" className="py-3 mb-4 btn btn-danger w-100 fw-bold" onClick={handleSubmit}>إرســـــــــال
+                                    <button type="submit" className="py-3 mb-4 ux-btn-primary w-100" style={{ height: 52 }} onClick={handleSubmit}>إرســـــــــال
                                         {loading ? (
                                             <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
                                                 <span className="sr-only">Loading...</span>
