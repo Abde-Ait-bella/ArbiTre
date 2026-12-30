@@ -29,7 +29,7 @@ class ReportController extends Controller
     {
 
         // Fetch match data
-        $rapport = Matche::findOrFail($id);
+        $rapport = $this->authorizeMatche($id);
 
         // Fetch all required reference data
         $arbitres = Arbitre::all();

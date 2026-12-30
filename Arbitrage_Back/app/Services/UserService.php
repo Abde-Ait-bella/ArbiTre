@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Matche;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class UserService
 {
@@ -139,6 +141,15 @@ class UserService
      */
     public function deleteUser(User $user)
     {
-        return $user->delete();
+        // Les clés étrangères vers arbitres/clubs/stades/villes sont en RESTRICT :
+        // on supprime les données de l'utilisateur dans l'ordre des dépendances
+        // (les événements des matchs partent en cascade), puis l'utilisateur.
+        return DB::transaction(function () use ($user) {
+            Matche::where('user_id', $user->id)->delete();
+            foreach (['joueurs', 'clubs', 'stades', 'arbitres', 'delegues', 'villes'] as $table) {
+                DB::table($table)->where('user_id', $user->id)->delete();
+            }
+            return $user->delete();
+        });
     }
 }

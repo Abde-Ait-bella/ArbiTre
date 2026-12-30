@@ -10,19 +10,25 @@ class JoueurController extends Controller
 {
     public function index()
     {
-        $joueurs = Joueur::all();
-        return $joueurs;
+        return $this->scopeOwned(Joueur::query())->get();
     }
-        /**
+
+    /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        $Joueur = Joueur::create($request->all());
-        
+        $request->validate([
+            'nom' => 'required|string|max:255',
+        ]);
+
+        $data = $request->all();
+        $data['user_id'] = $this->ownerId($request);
+        $joueur = Joueur::create($data);
+
         return [
             "status" => true,
-            "data" => $Joueur,
+            "data" => $joueur,
         ];
     }
 
@@ -31,11 +37,11 @@ class JoueurController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $Joueur = Joueur::find($id);
-        $Joueur->update($request->all());
+        $joueur = $this->findOwnedOrFail(Joueur::class, $id);
+        $joueur->update($this->updatableData($request));
         return [
             "status" => true,
-            "data" => $Joueur
+            "data" => $joueur
         ];
     }
 
@@ -44,7 +50,7 @@ class JoueurController extends Controller
      */
     public function destroy(string $id)
     {
-        $Joueur = Joueur::find($id);
-        $Joueur->delete();
+        $this->findOwnedOrFail(Joueur::class, $id)->delete();
+        return ["status" => true];
     }
 }
