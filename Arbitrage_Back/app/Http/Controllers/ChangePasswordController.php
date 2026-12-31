@@ -2,48 +2,39 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
 use App\Http\Requests\UpdatePasswordRequest;
-use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\DB;
 use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpFoundation\Response;
 
 class ChangePasswordController extends Controller
 {
-    public function passwordResetProcess(UpdatePasswordRequest $request){
-        return $this->updatePasswordRow($request)->count() > 0 ? $this->resetPassword($request) : $this->tokenNotFoundError();
-      }
+    public function passwordResetProcess(UpdatePasswordRequest $request)
+    {
+        $row = DB::table('password_reset_tokens')->where('email', $request->email)->first();
 
-      // Verify if token is valid
-      private function updatePasswordRow($request){
-         return DB::table('password_reset_tokens')->where([
-             'email' => $request->email,
-             'token' => $request->resetToken
-         ]);
-      }
+        $valid = $row
+            && hash_equals($row->token, hash('sha256', (string) $request->resetToken))
+            && Carbon::parse($row->created_at)->addMinutes(PasswordResetRequestController::TOKEN_TTL_MINUTES)->isFuture();
 
-      // Token not found response
-      private function tokenNotFoundError() {
-          return response()->json([
-            'error' => 'ما أن بريدك الإلكتروني أو الرمز المميز الخاص بك خاطئ'
-          ],Response::HTTP_UNPROCESSABLE_ENTITY);
-      }
+        if (!$valid) {
+            return response()->json([
+                'error' => 'رابط إعادة التعيين غير صالح أو منتهي الصلاحية، اطلب رابطا جديدا',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
-      // Reset password
-      private function resetPassword($request) {
-          // find email
-          $userData = User::whereEmail($request->email)->first();
-          // update password
-          $userData->update([
-            'password'=>bcrypt($request->password)
-          ]);
-          // remove verification data from db
-          $this->updatePasswordRow($request)->delete();
+        $user = User::where('email', $request->email)->first();
+        if ($user) {
+            $user->update(['password' => Hash::make($request->password)]);
+        }
 
-          // reset password response
-          return response()->json([
-            'data'=>'تم تحديث كلمة المرور'
-          ],Response::HTTP_CREATED);
-      }
+        // Le lien ne sert qu'une fois
+        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+
+        return response()->json([
+            'data' => 'تم تحديث كلمة المرور',
+        ], Response::HTTP_CREATED);
+    }
 }

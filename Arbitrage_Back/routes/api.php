@@ -129,12 +129,12 @@ Route::post('/change_password' , [SettingsController::class, 'updatePassword'])-
 Route::post('/change_name' , [SettingsController::class, 'updateName'])->middleware(['auth.api', 'checkStatus:accepted']);
 
 Route::controller(AuthController::class)->group(function () {
-    Route::post('login', 'login');
-    Route::post('register', 'register');
+    Route::post('login', 'login')->middleware('throttle:auth');
+    Route::post('register', 'register')->middleware('throttle:auth');
     Route::post('logout', 'logout');
     Route::get('user/status', 'getUserStatus')->middleware('auth.api'); // Route pour vérifier le statut de l'utilisateur
-    Route::post('sendPasswordResetLink', 'App\Http\Controllers\PasswordResetRequestController@sendEmail');
-    Route::post('resetPassword', 'App\Http\Controllers\ChangePasswordController@passwordResetProcess');
+    Route::post('sendPasswordResetLink', 'App\Http\Controllers\PasswordResetRequestController@sendEmail')->middleware('throttle:auth');
+    Route::post('resetPassword', 'App\Http\Controllers\ChangePasswordController@passwordResetProcess')->middleware('throttle:auth');
 });
 
 // Dashboard Routes

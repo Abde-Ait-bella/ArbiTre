@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\PasswordRules;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdatePasswordRequest extends FormRequest
@@ -25,7 +26,15 @@ class UpdatePasswordRequest extends FormRequest
     {
         return [
             'email' => 'required|email',
-            'password' => 'required|confirmed'
+            'resetToken' => 'required|string',
+            'password' => PasswordRules::rules(),
+        ];
+    }
+
+    public function messages()
+    {
+        return PasswordRules::messages() + [
+            'resetToken.required' => 'رابط إعادة التعيين غير صالح',
         ];
     }
 }

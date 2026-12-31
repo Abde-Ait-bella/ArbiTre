@@ -3,75 +3,65 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-
-use Illuminate\Http\Request;
-
-use Symfony\Component\HttpFoundation\Response;
-use App\Models\User;
 use App\Mail\SendMailreset;
-use Illuminate\Support\Facades\Mail;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 class PasswordResetRequestController extends Controller
 {
-    public function sendEmail(Request $request)  // this is most important function to send mail and inside of that there are another function
+    /** Durée de validité d'un lien de réinitialisation */
+    public const TOKEN_TTL_MINUTES = 60;
+
+    /**
+     * Envoie le lien de réinitialisation.
+     * La réponse est la même que l'email existe ou non, pour ne pas révéler
+     * quels emails sont inscrits.
+     */
+    public function sendEmail(Request $request)
     {
-        if (!$this->validateEmail($request->email)) {  // this is validate to fail send mail or true
-            return $this->failedResponse();
+        $request->validate(['email' => 'required|email'], [
+            'email.required' => 'ادخل البريد الالكتروني',
+            'email.email' => 'البريد الالكتروني غير صحيح',
+        ]);
+
+        $email = trim($request->email);
+        if (User::where('email', $email)->exists()) {
+            try {
+                Mail::to($email)->send(new SendMailreset($this->createToken($email), $email));
+            } catch (\Throwable $e) {
+                Log::error('Envoi du lien de réinitialisation impossible : ' . $e->getMessage());
+                return response()->json([
+                    'error' => 'تعذر إرسال البريد الإلكتروني حاليا، يرجى المحاولة لاحقا',
+                ], Response::HTTP_SERVICE_UNAVAILABLE);
+            }
         }
-        $this->send($request->email);  //this is a function to send mail
-        return $this->successResponse();
+
+        return response()->json([
+            'data' => 'إذا كان هذا البريد مسجلا لدينا، فستصلك رسالة تحتوي على رابط إعادة تعيين الرمز السري (صالح لمدة ساعة). تفحص بريدك',
+        ], Response::HTTP_OK);
     }
 
-    public function send($email)  //this is a function to send mail
+    /**
+     * Crée un nouveau jeton (les anciens sont supprimés). Seule son empreinte
+     * SHA-256 est stockée : une fuite de la table ne donne pas de lien valide.
+     */
+    private function createToken(string $email): string
     {
-        $token = $this->createToken($email);
-        Mail::to($email)->send(new SendMailreset($token, $email));  // token is important in send mail
-    }
+        $token = Str::random(64);
 
-    public function createToken($email)  // this is a function to get your request email that there are or not to send mail
-    {
-        $oldToken = DB::table('password_reset_tokens')->where('email', $email)->first();
-
-        if ($oldToken) {
-            return $oldToken->token;
-        }
-
-        $token = Str::random(40);
-        $this->saveToken($token, $email);
-        return $token;
-    }
-
-
-    public function saveToken($token, $email)  // this function save new password
-    {
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
         DB::table('password_reset_tokens')->insert([
             'email' => $email,
-            'token' => $token,
-            'created_at' => Carbon::now()
+            'token' => hash('sha256', $token),
+            'created_at' => Carbon::now(),
         ]);
-    }
 
-
-
-    public function validateEmail($email)  //this is a function to get your email from database
-    {
-        return !!User::where('email', $email)->first();
-    }
-
-    public function failedResponse()
-    {
-        return response()->json([
-            'error' => 'لم يتم العثور على البريد الإلكتروني في قاعدة البيانات الخاصة بنا'
-        ], Response::HTTP_NOT_FOUND);
-    }
-
-    public function successResponse()
-    {
-        return response()->json([
-            'data' => 'لقد أرسلنا عبر البريد الإلكتروني رابط إعادة تعيين كلمة المرور الخاصة بك . تفحص بريدك'
-        ], Response::HTTP_OK);
+        return $token;
     }
 }
