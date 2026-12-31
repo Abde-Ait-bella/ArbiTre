@@ -77,6 +77,14 @@ export const showAccessDeniedToast = (status = 'pending') => {
   return showHtmlToast(htmlContent, "error");
 };
 
+// Compte en attente (mode limité) : il a tenté d'enregistrer. toastId évite les doublons
+// quand plusieurs requêtes sont refusées en même temps.
+export const showReadOnlyToast = () =>
+  toast.warning('حسابك قيد المراجعة: يمكنك تصفح المنصة، لكن لا يمكنك حفظ أي تغيير حتى يقبل المشرف حسابك.', {
+    ...toastConfig,
+    toastId: 'read-only-account',
+  });
+
 // Composant de conteneur Toast
 export const ToastProvider = ({ children }) => {
   return (

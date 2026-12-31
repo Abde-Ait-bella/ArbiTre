@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use App\Support\PasswordRules;
 use App\Services\AdminNotificationService;
 
 class AuthController extends Controller
@@ -57,7 +58,9 @@ class AuthController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6',
+            'password' => PasswordRules::rules(),
+        ], PasswordRules::messages() + [
+            'email.unique' => 'البريد الالكتروني تم استعماله من قبل',
         ]);
 
         $user = User::create([

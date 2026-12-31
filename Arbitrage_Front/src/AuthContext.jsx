@@ -13,74 +13,45 @@ export const AuthProvider = ({ children }) => {
         }
     );
     
-    // Fonction pour vérifier le statut de l'utilisateur avec le serveur
+    // Vérifie le statut auprès du serveur et l'applique sans recharger la page.
+    // Un compte « pending » reste dans le dashboard (lecture seule) ; seul un compte rejeté en sort.
     const checkUserStatus = async () => {
-        if (user && localStorage.getItem('token')) {
-            try {
-                const response = await axiosClinet.get('/user/status');
-                
-                if (response.data && response.data.user_status) {
-                    // Mettre à jour le statut de l'utilisateur s'il a changé
-                    if (user.status !== response.data.user_status) {
-                        console.log("Statut utilisateur mis à jour:", response.data.user_status);
-                        const updatedUser = { ...user, status: response.data.user_status };
-                        setUser(updatedUser);
-                        localStorage.setItem('user', JSON.stringify(updatedUser));
-                        
-                        // Si le statut a changé et n'est plus 'accepted', rediriger vers la page d'accueil
-                        if (response.data.user_status !== 'accepted' && window.location.pathname.includes('/dashboard')) {
-                            localStorage.setItem('ACCESS_DENIED_STATUS', response.data.user_status);
-                            window.location.href = "/";
-                            return;
-                        }
-                    }
-                }
-            } catch (error) {
-                console.error("Erreur lors de la vérification du statut utilisateur:", error);
-                // Ne rien faire ici, car les intercepteurs s'en chargeront
+        if (!user || !localStorage.getItem('token')) return;
+        try {
+            const response = await axiosClinet.get('/user/status');
+            const serverStatus = response.data?.user_status;
+            if (!serverStatus || serverStatus === user.status) return;
+
+            const updatedUser = { ...user, status: serverStatus };
+            setUser(updatedUser);
+            localStorage.setItem('user', JSON.stringify(updatedUser));
+
+            if (serverStatus === 'accepted') {
+                showSuccessToast("تم قبول حسابك! يمكنك الآن إضافة وحفظ مبارياتك.");
             }
+        } catch (error) {
+            // Les intercepteurs gèrent les erreurs 401 / 403
         }
     };
-    
-    // Effet pour vérifier le statut de l'utilisateur au chargement et à intervalles réguliers
+
+    // En attente : vérification toutes les 30 s pour débloquer le compte dès que l'admin accepte.
+    // Sinon toutes les 5 min.
     useEffect(() => {
-        if (user) {
-            // Vérifier immédiatement le statut
-            checkUserStatus();
-            
-            // Vérifier le statut toutes les 5 minutes
-            const statusCheckInterval = setInterval(() => {
-                checkUserStatus();
-            }, 5 * 60 * 1000); // 5 minutes
-            
-            // Nettoyer l'intervalle lors du démontage du composant
-            return () => clearInterval(statusCheckInterval);
-        }
-    }, [user?.id]);
-    
-    // Effet pour afficher des notifications en fonction du statut de l'utilisateur
+        if (!user) return;
+        checkUserStatus();
+        const delay = user.status === 'pending' ? 30 * 1000 : 5 * 60 * 1000;
+        const statusCheckInterval = setInterval(checkUserStatus, delay);
+        return () => clearInterval(statusCheckInterval);
+    }, [user?.id, user?.status]);
+
+    // Compte rejeté : pas d'accès au dashboard
     useEffect(() => {
-        if (user) {
-            if (user.status === 'pending') {
-                // showInfoToast("Votre compte est en attente de validation par un administrateur.");
-                
-                // Rediriger vers la page d'accueil si l'utilisateur essaie d'accéder au tableau de bord
-                if (window.location.pathname.includes('/dashboard')) {
-                    localStorage.setItem('ACCESS_DENIED_STATUS', user.status);
-                    window.location.href = "/";
-                }
-            } else if (user.status === 'rejected') {
-                // showErrorToast("Votre compte a été rejeté. Veuillez contacter un administrateur.");
-                
-                // Rediriger vers la page d'accueil si l'utilisateur essaie d'accéder au tableau de bord
-                if (window.location.pathname.includes('/dashboard')) {
-                    localStorage.setItem('ACCESS_DENIED_STATUS', user.status);
-                    window.location.href = "/";
-                }
-            }
+        if (user?.status === 'rejected' && window.location.pathname.includes('/dashboard')) {
+            localStorage.setItem('ACCESS_DENIED_STATUS', user.status);
+            window.location.href = "/";
         }
     }, [user?.status]);
-    
+
     const  [club_1, setClub_1] = useState(null);
     const  [club_2, setClub_2] = useState(null);
     const  [club_1_update, setClub_1_update] = useState(null);

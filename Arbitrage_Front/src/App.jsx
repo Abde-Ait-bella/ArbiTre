@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Route, Link, NavLink, Routes, useNavigate } from "react-router-dom";
+import { Route, Link, NavLink, Routes, useNavigate, useLocation } from "react-router-dom";
 import Swal from 'sweetalert2'; // Add this import
 import { ToastProvider, showAccessDeniedToast } from './Component/Utils/ToastProvider';
 
@@ -69,6 +69,7 @@ import UserManagement from './Admin/UserManagement';
 import GlobalStatistics from './Admin/GlobalStatistics';
 
 import Logo from './Component/Utils/Logo';
+import { PendingBanner, PendingWriteNotice, isWritePage } from './Component/Utils/PendingMode';
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -79,36 +80,13 @@ function App() {
   const { scrollYProgress } = useScroll();
 
   const { user, userDataLogout } = AuthUser();
+  const location = useLocation();
+  const isPending = user?.status === 'pending';
 
-  // Fonction pour vérifier le statut de l'utilisateur
-  const verifyUserStatus = async () => {
-    try {
-      if (user && user.id) {
-        const response = await axiosClinet.get('/user/status');
-        if (response.data && response.data.user_status) {
-          // Si le statut renvoyé par l'API est différent de celui en local storage
-          if (user.status !== response.data.user_status) {
-            console.log("Statut mis à jour depuis le serveur:", response.data.user_status);
-            const updatedUser = JSON.parse(localStorage.getItem('user'));
-            updatedUser.status = response.data.user_status;
-            localStorage.setItem('user', JSON.stringify(updatedUser));
-            window.location.reload(); // Recharger pour appliquer le nouveau statut
-          }
-        }
-      }
-    } catch (error) {
-      console.error("Erreur lors de la vérification du statut:", error);
-      // Les intercepteurs géreront les erreurs 401, 403, etc.
-    }
-  };
-  
   useEffect(() => {
     if (user) {
-      // Vérifier le statut utilisateur avec le serveur au chargement de l'application
-      verifyUserStatus();
-      
-      // Vérifier si l'utilisateur a le statut approprié
-      if (user.status !== 'accepted') {
+      // Compte rejeté : pas d'accès. Compte en attente : accès en mode limité (lecture seule)
+      if (user.status === 'rejected') {
         // Afficher une notification d'accès refusé avec lien WhatsApp
         showAccessDeniedToast(user.status);
         
@@ -305,6 +283,8 @@ function App() {
                 {/* <!-- Navbar End --> */}
 
                 <div onClick={handleSidebarClose}>
+                  {isPending && <PendingBanner />}
+                  {isPending && isWritePage(location.pathname) ? <PendingWriteNotice /> :
                   <Routes>
                     <Route path="/" >
                       <Route index path="/home" element={<HomeDashboard />} />
@@ -373,7 +353,7 @@ function App() {
 
                       <Route path='change_password' element={<Settings />} />
                     </ Route>
-                  </Routes>
+                  </Routes>}
                   {/* <RouterProvider router={router}/> */}
                 </div>
                 {/* Footer Start */}

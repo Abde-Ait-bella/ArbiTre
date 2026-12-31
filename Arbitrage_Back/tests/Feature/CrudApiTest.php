@@ -54,11 +54,49 @@ class CrudApiTest extends TestCase
         $this->getJson('/api/ville')->assertStatus(401);
     }
 
-    public function test_utilisateur_pending_est_refuse(): void
+    public function test_utilisateur_pending_peut_consulter_en_mode_limite(): void
     {
         $pending = User::factory()->create(['status' => 'pending']);
-        $this->getJson('/api/ville', ['Authorization' => 'Bearer ' . JWTAuth::fromUser($pending)])
-            ->assertStatus(403);
+        $this->api('GET', '/ville', [], $pending)->assertOk();
+        $this->api('GET', '/matche', [], $pending)->assertOk();
+    }
+
+    public function test_utilisateur_pending_ne_peut_rien_enregistrer(): void
+    {
+        $pending = User::factory()->create(['status' => 'pending']);
+        $this->api('POST', '/ville', ['nom' => 'Rabat', 'user_id' => $pending->id], $pending)
+            ->assertStatus(403)
+            ->assertJson(['user_status' => 'pending', 'read_only' => true]);
+        $this->assertDatabaseMissing('villes', ['nom' => 'Rabat']);
+    }
+
+    public function test_utilisateur_pending_n_accede_pas_a_l_admin(): void
+    {
+        $pending = User::factory()->create(['status' => 'pending', 'role' => 'super_admin']);
+        $this->api('POST', '/users', ['name' => 'x'], $pending)->assertStatus(403);
+    }
+
+    public function test_utilisateur_rejete_est_refuse_meme_en_lecture(): void
+    {
+        $rejected = User::factory()->create(['status' => 'rejected']);
+        $this->api('GET', '/ville', [], $rejected)
+            ->assertStatus(403)
+            ->assertJson(['user_status' => 'rejected']);
+    }
+
+    public function test_register_exige_la_confirmation_et_la_regle_du_mot_de_passe(): void
+    {
+        $base = ['name' => 'Hakam', 'email' => 'hakam@arbitre.test'];
+
+        $this->postJson('/api/register', $base + ['password' => 'abc12345', 'password_confirmation' => 'autre123'])
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+        $this->postJson('/api/register', $base + ['password' => 'abcdefgh', 'password_confirmation' => 'abcdefgh'])
+            ->assertStatus(422)->assertJsonValidationErrors('password');
+
+        $this->postJson('/api/register', $base + ['password' => 'abc12345', 'password_confirmation' => 'abc12345'])
+            ->assertOk()
+            ->assertJsonPath('user.status', 'pending')
+            ->assertJsonStructure(['authorisation' => ['token']]);
     }
 
     public function test_login(): void
