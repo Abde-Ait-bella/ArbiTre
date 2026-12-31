@@ -1,75 +1,82 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Route, Link, NavLink, Routes, useNavigate, useLocation } from "react-router-dom";
 import Swal from 'sweetalert2'; // Add this import
 import { ToastProvider, showAccessDeniedToast } from './Component/Utils/ToastProvider';
 
-import Matches from './Component/Matche/MatchesListe';
-import UpdateMatche from './Component/Matche/UpdateMatche/UpdateMatche';
-import DeletedMatche from './Component/Matche/DeletedMatche';
-import UpdatedMatche from './Component/Matche/UpdateMatche/UpdatedMatche';
+const Matches = lazy(() => import('./Component/Matche/MatchesListe'));
+const UpdateMatche = lazy(() => import('./Component/Matche/UpdateMatche/UpdateMatche'));
+const DeletedMatche = lazy(() => import('./Component/Matche/DeletedMatche'));
+const UpdatedMatche = lazy(() => import('./Component/Matche/UpdateMatche/UpdatedMatche'));
 
-import Stades from './Component/Stade/StadesListe';
-import AddStade from './Component/Stade/AddStade';
-import AddedStade from './Component/Stade/AddedStade';
-import DeletedStade from './Component/Stade/DeletedStade';
-import UpdateStade from './Component/Stade/UpdateStade';
-import UpdatedStade from './Component/Stade/UpdatedStade';
-import ClubListe from './Component/Club/ClubsListe';
-import AddClub from './Component/Club/AddClub';
-import AddedClub from './Component/Club/AddedClub';
-import DeletedClub from './Component/Club/DeletedClub';
-import UpdateClub from './Component/Club/UpdateClub';
-import UpdatedClub from './Component/Club/UpdatedClub';
-import RapportListe from './Component/Rapport/RapportListe';
-import DetailleRapport from './Component/Rapport/DetailleRapport';
-import AddRapport from './Component/Rapport/AddRapport/AddRapport';
-import AddedRapport from './Component/Rapport/AddRapport/AddedRapport';
+const Stades = lazy(() => import('./Component/Stade/StadesListe'));
+const AddStade = lazy(() => import('./Component/Stade/AddStade'));
+const AddedStade = lazy(() => import('./Component/Stade/AddedStade'));
+const DeletedStade = lazy(() => import('./Component/Stade/DeletedStade'));
+const UpdateStade = lazy(() => import('./Component/Stade/UpdateStade'));
+const UpdatedStade = lazy(() => import('./Component/Stade/UpdatedStade'));
+const ClubListe = lazy(() => import('./Component/Club/ClubsListe'));
+const AddClub = lazy(() => import('./Component/Club/AddClub'));
+const AddedClub = lazy(() => import('./Component/Club/AddedClub'));
+const DeletedClub = lazy(() => import('./Component/Club/DeletedClub'));
+const UpdateClub = lazy(() => import('./Component/Club/UpdateClub'));
+const UpdatedClub = lazy(() => import('./Component/Club/UpdatedClub'));
+const RapportListe = lazy(() => import('./Component/Rapport/RapportListe'));
+const DetailleRapport = lazy(() => import('./Component/Rapport/DetailleRapport'));
+const AddRapport = lazy(() => import('./Component/Rapport/AddRapport/AddRapport'));
+const AddedRapport = lazy(() => import('./Component/Rapport/AddRapport/AddedRapport'));
 
-import HomeDashboard from './Component/HomeDashboard';
+const HomeDashboard = lazy(() => import('./Component/HomeDashboard'));
 import './css/style.css'
 import './css/bootstrap.min.css'
 import './index.css'
-import ArbiTreListe from './Component/Arbitre/ArbitreListe';
-import AddArbitre from './Component/Arbitre/AddArbitre';
-import AddedArbitre from './Component/Arbitre/AddedArbitre';
-import UpdateArbitre from './Component/Arbitre/UpdateArbitre';
-import UpdatedArbitre from './Component/Arbitre/UpdatedArbitre';
-import DeletedArbitre from './Component/Arbitre/DeletedArbitre';
+const ArbiTreListe = lazy(() => import('./Component/Arbitre/ArbitreListe'));
+const AddArbitre = lazy(() => import('./Component/Arbitre/AddArbitre'));
+const AddedArbitre = lazy(() => import('./Component/Arbitre/AddedArbitre'));
+const UpdateArbitre = lazy(() => import('./Component/Arbitre/UpdateArbitre'));
+const UpdatedArbitre = lazy(() => import('./Component/Arbitre/UpdatedArbitre'));
+const DeletedArbitre = lazy(() => import('./Component/Arbitre/DeletedArbitre'));
 
-import DelegueListe from './Component/Delegue/DelegueListe';
-import AddDelegue from './Component/Delegue/AddDelegue';
-import AddedDelegue from './Component/Delegue/AddedDelegue';
-import UpdateDelegue from './Component/Delegue/UpdateDelegue';
-import UpdatedDelegue from './Component/Delegue/UpdatedDelegue';
-import DeletedDelegue from './Component/Delegue/DeletedDelegue';
+const DelegueListe = lazy(() => import('./Component/Delegue/DelegueListe'));
+const AddDelegue = lazy(() => import('./Component/Delegue/AddDelegue'));
+const AddedDelegue = lazy(() => import('./Component/Delegue/AddedDelegue'));
+const UpdateDelegue = lazy(() => import('./Component/Delegue/UpdateDelegue'));
+const UpdatedDelegue = lazy(() => import('./Component/Delegue/UpdatedDelegue'));
+const DeletedDelegue = lazy(() => import('./Component/Delegue/DeletedDelegue'));
 
-import JoueurListe from './Component/Joueur/JoueurListe';
-import AddJoueur from './Component/Joueur/AddJoueur';
-import AddedJoueur from './Component/Joueur/AddedJoueur';
-import UpdateJoueur from './Component/Joueur/UpdateJoueur';
-import UpdatedJoueur from './Component/Joueur/UpdatedJoueur';
-import DeletedJoueur from './Component/Joueur/DeletedJoueur';
+const JoueurListe = lazy(() => import('./Component/Joueur/JoueurListe'));
+const AddJoueur = lazy(() => import('./Component/Joueur/AddJoueur'));
+const AddedJoueur = lazy(() => import('./Component/Joueur/AddedJoueur'));
+const UpdateJoueur = lazy(() => import('./Component/Joueur/UpdateJoueur'));
+const UpdatedJoueur = lazy(() => import('./Component/Joueur/UpdatedJoueur'));
+const DeletedJoueur = lazy(() => import('./Component/Joueur/DeletedJoueur'));
 
-import VillesListe from './Component/Villes/VillesListe';
-import AddVille from './Component/Villes/AddVille';
-import AddedVille from './Component/Villes/AddedVille';
-import UpdateVille from './Component/Villes/UpdateVille';
-import UpdatedVille from './Component/Villes/UpdatedVille';
-import DeletedVille from './Component/Villes/DeletedVille';
+const VillesListe = lazy(() => import('./Component/Villes/VillesListe'));
+const AddVille = lazy(() => import('./Component/Villes/AddVille'));
+const AddedVille = lazy(() => import('./Component/Villes/AddedVille'));
+const UpdateVille = lazy(() => import('./Component/Villes/UpdateVille'));
+const UpdatedVille = lazy(() => import('./Component/Villes/UpdatedVille'));
+const DeletedVille = lazy(() => import('./Component/Villes/DeletedVille'));
 import "./style/App.scss";
 
-import Settings from './Component/Settings';
+const Settings = lazy(() => import('./Component/Settings'));
 import { axiosClinet } from './Api/axios';
 
 import { AuthUser } from './AuthContext';
 import ScrollToTop from 'react-scroll-to-top';
 import { motion, useScroll } from "framer-motion"
-import SuperAdminDashboard from './Admin/SuperAdminDashboard';
-import UserManagement from './Admin/UserManagement';
-import GlobalStatistics from './Admin/GlobalStatistics';
+const SuperAdminDashboard = lazy(() => import('./Admin/SuperAdminDashboard'));
+const UserManagement = lazy(() => import('./Admin/UserManagement'));
+const GlobalStatistics = lazy(() => import('./Admin/GlobalStatistics'));
 
 import Logo from './Component/Utils/Logo';
 import { PendingBanner, PendingWriteNotice, isWritePage } from './Component/Utils/PendingMode';
+
+// Affiché pendant le téléchargement d'une page (chunk chargé à la demande)
+const PageLoader = () => (
+  <div className="d-flex align-items-center justify-content-center" style={{ minHeight: '50vh' }}>
+    <div className="spinner-border text-primary" role="status"><span className="sr-only">Loading...</span></div>
+  </div>
+);
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -284,6 +291,7 @@ function App() {
 
                 <div onClick={handleSidebarClose}>
                   {isPending && <PendingBanner />}
+                  <Suspense fallback={<PageLoader />}>
                   {isPending && isWritePage(location.pathname) ? <PendingWriteNotice /> :
                   <Routes>
                     <Route path="/" >
@@ -354,6 +362,7 @@ function App() {
                       <Route path='change_password' element={<Settings />} />
                     </ Route>
                   </Routes>}
+                  </Suspense>
                   {/* <RouterProvider router={router}/> */}
                 </div>
                 {/* Footer Start */}
