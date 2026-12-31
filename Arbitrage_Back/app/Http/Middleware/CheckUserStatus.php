@@ -3,17 +3,21 @@
 namespace App\Http\Middleware;
 
 use Closure;
-use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Illuminate\Support\Facades\Auth;
 
 class CheckUserStatus
 {
     /**
+     * Méthodes HTTP en lecture seule : un compte « pending » peut les utiliser
+     * (mode limité), mais il ne peut rien enregistrer, modifier ni supprimer.
+     */
+    private const READ_ONLY_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+    /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     * @param  string|null  $status  Statut requis (par défaut 'accepted')
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure  $next
+     * @param  string  $status  Statut requis (par défaut 'accepted')
      * @return mixed
      */
     public function handle($request, Closure $next, $status = 'accepted')
@@ -26,25 +30,27 @@ class CheckUserStatus
         }
 
         $user = auth()->user();
-        
-        // Vérifier si l'utilisateur a le statut requis
-        if ($user->status !== $status) {
-            $statusMessages = [
-                'accepted' => 'activé',
-                'pending' => 'en attente de validation',
-                'rejected' => 'rejeté'
-            ];
 
-            $message = 'Votre compte est ' . ($statusMessages[$user->status] ?? $user->status);
-            
-            return response()->json([
-                'status' => 'error',
-                'message' => $message,
-                'user_status' => $user->status,
-                'required_status' => $status
-            ], 403);
+        if ($user->status === $status) {
+            return $next($request);
         }
 
-        return $next($request);
+        // Mode limité : en attente de validation, l'utilisateur consulte mais n'écrit pas
+        if ($status === 'accepted' && $user->status === 'pending' && in_array($request->method(), self::READ_ONLY_METHODS, true)) {
+            return $next($request);
+        }
+
+        $messages = [
+            'pending' => 'حسابك قيد المراجعة، لا يمكنك حفظ أي تغيير حتى يتم قبوله',
+            'rejected' => 'تم رفض حسابك',
+        ];
+
+        return response()->json([
+            'status' => 'error',
+            'message' => $messages[$user->status] ?? 'Votre compte est ' . $user->status,
+            'user_status' => $user->status,
+            'required_status' => $status,
+            'read_only' => $user->status === 'pending',
+        ], 403);
     }
 }

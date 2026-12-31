@@ -72,6 +72,7 @@ class Kernel extends HttpKernel
         'verified' => \App\Http\Middleware\EnsureEmailIsVerified::class,
 
         'checkStatus' => \App\Http\Middleware\CheckUserStatus::class,
+        'role' => \App\Http\Middleware\CheckRole::class,
         'auth.api' => \Tymon\JWTAuth\Http\Middleware\Authenticate::class,
     ];
 }

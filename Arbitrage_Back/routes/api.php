@@ -115,11 +115,11 @@ Route::middleware(['auth.api', 'checkStatus:accepted'])->group(function () {
 });
 
 //Users - Routes CRUD complètes
-Route::get('/users', [UserController::class, 'index'])->middleware(['auth.api', 'checkStatus:accepted']);
-Route::post('/users', [UserController::class, 'store'])->middleware(['auth.api', 'checkStatus:accepted']);
-Route::get('/users/{id}', [UserController::class, 'show'])->middleware(['auth.api', 'checkStatus:accepted']);
-Route::put('/users/{id}', [UserController::class, 'update'])->middleware(['auth.api', 'checkStatus:accepted']);
-Route::delete('/users/{id}', [UserController::class, 'destroy'])->middleware(['auth.api', 'checkStatus:accepted']);
+Route::get('/users', [UserController::class, 'index'])->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
+Route::post('/users', [UserController::class, 'store'])->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
+Route::get('/users/{id}', [UserController::class, 'show'])->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
+Route::put('/users/{id}', [UserController::class, 'update'])->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
+Route::delete('/users/{id}', [UserController::class, 'destroy'])->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
 
 
 //change_password
@@ -129,12 +129,12 @@ Route::post('/change_password' , [SettingsController::class, 'updatePassword'])-
 Route::post('/change_name' , [SettingsController::class, 'updateName'])->middleware(['auth.api', 'checkStatus:accepted']);
 
 Route::controller(AuthController::class)->group(function () {
-    Route::post('login', 'login');
-    Route::post('register', 'register');
+    Route::post('login', 'login')->middleware('throttle:auth');
+    Route::post('register', 'register')->middleware('throttle:auth');
     Route::post('logout', 'logout');
     Route::get('user/status', 'getUserStatus')->middleware('auth.api'); // Route pour vérifier le statut de l'utilisateur
-    Route::post('sendPasswordResetLink', 'App\Http\Controllers\PasswordResetRequestController@sendEmail');
-    Route::post('resetPassword', 'App\Http\Controllers\ChangePasswordController@passwordResetProcess');
+    Route::post('sendPasswordResetLink', 'App\Http\Controllers\PasswordResetRequestController@sendEmail')->middleware('throttle:auth');
+    Route::post('resetPassword', 'App\Http\Controllers\ChangePasswordController@passwordResetProcess')->middleware('throttle:auth');
 });
 
 // Dashboard Routes
@@ -144,7 +144,7 @@ Route::prefix('dashboard')->middleware(['auth.api', 'checkStatus:accepted'])->gr
     Route::get('/overview', [AdminController::class, 'getOverview']);
 
     // Routes pour le panneau d'administration
-    Route::prefix('admin')->group(function () {
+    Route::prefix('admin')->middleware('role:super_admin')->group(function () {
         // Statistiques pour SuperAdminDashboard
         Route::get('/stats', [AdminController::class, 'getStats']);
 
@@ -174,7 +174,7 @@ Route::get('/arbitres/paginated', function (Request $request) {
         'status' => 'success',
         'data' => $arbitres,
     ]);
-})->middleware(['auth.api', 'checkStatus:accepted']);
+})->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
 
 Route::get('/clubs/paginated', function (Request $request) {
     $perPage = $request->get('per_page', 15);
@@ -183,7 +183,7 @@ Route::get('/clubs/paginated', function (Request $request) {
         'status' => 'success',
         'data' => $clubs,
     ]);
-})->middleware(['auth.api', 'checkStatus:accepted']);
+})->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
 
 Route::get('/matches/paginated', function (Request $request) {
     $perPage = $request->get('per_page', 15);
@@ -193,10 +193,10 @@ Route::get('/matches/paginated', function (Request $request) {
         'status' => 'success',
         'data' => $matches,
     ]);
-})->middleware(['auth.api', 'checkStatus:accepted']);
+})->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin']);
 
 // Routes API supplémentaires pour le front Admin
-Route::prefix('admin')->middleware(['auth.api', 'checkStatus:accepted'])->group(function () {
+Route::prefix('admin')->middleware(['auth.api', 'checkStatus:accepted', 'role:super_admin'])->group(function () {
     // Récupérer les utilisateurs par statut (utilise le contrôleur)
     Route::get('/users/active', [UserController::class, 'getActiveUsers']);
     Route::get('/users/inactive', [UserController::class, 'getInactiveUsers']);
@@ -212,13 +212,6 @@ Route::prefix('admin')->middleware(['auth.api', 'checkStatus:accepted'])->group(
     
     // Bulk update route
     Route::post('/users/bulk-status-update', [UserController::class, 'bulkUpdateStatus']);
-    
-    // Mise à jour du rôle utilisateur
-    Route::post('/users/{id}/role', [UserController::class, 'updateRole']);
-    
-    // Anciennes routes (gardées pour rétrocompatibilité) 
-    // 'deactivate' est maintenant 'pending' (mise en attente)
-    Route::post('/users/{id}/deactivate', [UserController::class, 'pending']);
     
     // Mise à jour du rôle utilisateur
     Route::post('/users/{id}/role', [UserController::class, 'updateRole']);

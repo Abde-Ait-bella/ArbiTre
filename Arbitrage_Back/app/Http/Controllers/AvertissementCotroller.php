@@ -2,25 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesMatchEvents;
 use App\Http\Controllers\Controller;
 use App\Models\Avertissement;
 use App\Models\Joueur;
-use App\Models\Matche;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-
-use function PHPUnit\Framework\matches;
 
 class AvertissementCotroller extends Controller
 {
+    use ManagesMatchEvents;
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $avertissement = Avertissement::with('matche')->get();
-        return $avertissement;
+        return $this->eventsIndex(Avertissement::class, ['matche']);
     }
 
     /**
@@ -28,87 +25,28 @@ class AvertissementCotroller extends Controller
      */
     public function store(Request $request)
     {
-        $user = Auth::user()->id;
-        $avertissement = $request->all();
-        foreach ($avertissement as $avert) {
-            Avertissement::create($avert);
-            $joueur = Joueur::where('joueur_numero_licence', $avert['joueur_numero_licence'])->get()->all();
-            if (!$joueur) {
-                $j = new Joueur();
-                $j->nom = $avert['nom'];
-                $j->joueur_numero_licence = $avert['joueur_numero_licence'];
-                $j->joueur_numero = $avert['joueur_numero'];
-                $j->user_id = $user;
-                $j->save();
-            }
-        }
+        $avertissements = $this->eventsStore(Avertissement::class, $request->all(), fn ($a) => $this->saveJoueur($a, false));
 
-        return response()->json(
-            [
-                "status" => true,
-                "data" => $avertissement,
-                "user" => $user,
-                // "request" => $requestJoueur
-            ]
-        );
+        return response()->json([
+            "status" => true,
+            "data" => $avertissements,
+            "user" => auth()->id(),
+        ]);
     }
 
     /**
      * Update the specified resource in storage.
+     * $id = identifiant du match.
      */
     public function update(Request $request, string $id)
     {
-        $user = Auth::user()->id;
-        $updatedAvertissements = $request->all();
-        $ids = collect($updatedAvertissements)->pluck('id')->filter();
+        $avertissements = $this->eventsSync(Avertissement::class, $id, $request->all(), fn ($a) => $this->saveJoueur($a, true));
 
-        $avert = Avertissement::where('matche_id', $id);
-
-        if ($ids) {
-            $avert->whereNotIn('id', $ids)->delete();
-        }
-
-        foreach ($updatedAvertissements as $updatedAvertissement) {
-
-
-            if (isset($updatedAvertissement['id'])) {
-                $avertissement = Avertissement::find($updatedAvertissement['id']);
-                if ($avertissement) {
-                    $avertissement->update($updatedAvertissement);
-                } else {
-                    Avertissement::create($updatedAvertissement);
-                }
-            } else {
-                Avertissement::create($updatedAvertissement);
-            }
-
-            if (isset($updatedAvertissement['joueur_numero_licence'])) {
-                $joueur = Joueur::where('joueur_numero_licence', $updatedAvertissement['joueur_numero_licence'])->first();
-                if ($joueur) {
-                    $joueur->nom = $updatedAvertissement['nom'];
-                    $joueur->joueur_numero_licence = $updatedAvertissement['joueur_numero_licence'];
-                    $joueur->joueur_numero = $updatedAvertissement['joueur_numero'];
-                    $joueur->save();
-                } else {
-                    $j = new Joueur();
-                    $j->nom = $updatedAvertissement['nom'];
-                    $j->joueur_numero_licence = $updatedAvertissement['joueur_numero_licence'];
-                    $j->joueur_numero = $updatedAvertissement['joueur_numero'];
-                    $j->user_id = $user;
-                    $j->save();
-                }
-            }
-        }
-
-
-        return response()->json(
-                [
-                    "status" => true,
-                    "data" => $updatedAvertissements,
-                    "user" => $user,
-                    // "request" => $requestJoueur
-                ]
-            );
+        return response()->json([
+            "status" => true,
+            "data" => $avertissements,
+            "user" => auth()->id(),
+        ]);
     }
 
     /**
@@ -116,10 +54,37 @@ class AvertissementCotroller extends Controller
      */
     public function destroy(string $id)
     {
-        $avertissement = Avertissement::find($id);
-        $avertissement->delete();
-        return [
-            "status" => true,
-        ];
+        return $this->eventsDestroy(Avertissement::class, $id);
+    }
+
+    /**
+     * Ajoute (ou met à jour) le joueur de l'utilisateur à partir de sa licence.
+     */
+    private function saveJoueur(array $avert, bool $updateExisting): void
+    {
+        if (empty($avert['joueur_numero_licence'])) {
+            return;
+        }
+
+        $userId = auth()->id();
+        $joueur = Joueur::where('joueur_numero_licence', $avert['joueur_numero_licence'])
+            ->where('user_id', $userId)
+            ->first();
+
+        if ($joueur) {
+            if ($updateExisting) {
+                $joueur->nom = $avert['nom'] ?? $joueur->nom;
+                $joueur->joueur_numero = $avert['joueur_numero'] ?? $joueur->joueur_numero;
+                $joueur->save();
+            }
+            return;
+        }
+
+        Joueur::create([
+            'nom' => $avert['nom'] ?? null,
+            'joueur_numero_licence' => $avert['joueur_numero_licence'],
+            'joueur_numero' => $avert['joueur_numero'] ?? null,
+            'user_id' => $userId,
+        ]);
     }
 }

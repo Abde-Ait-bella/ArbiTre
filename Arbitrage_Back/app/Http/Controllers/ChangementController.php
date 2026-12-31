@@ -2,19 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ManagesMatchEvents;
 use App\Http\Controllers\Controller;
 use App\Models\Changement;
 use Illuminate\Http\Request;
 
 class ChangementController extends Controller
 {
+    use ManagesMatchEvents;
+
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
-        $changements = Changement::all();
-        return $changements;
+        return $this->eventsIndex(Changement::class);
     }
 
     /**
@@ -22,48 +24,21 @@ class ChangementController extends Controller
      */
     public function store(Request $request)
     {
-        $requestData = $request->all();
-
-        foreach ($requestData as $changement) {
-            Changement::create($changement);
-        }
-
         return [
             "status" => true,
-            "data" => $requestData,
+            "data" => $this->eventsStore(Changement::class, $request->all()),
         ];
     }
 
     /**
      * Update the specified resource in storage.
+     * $id = identifiant du match.
      */
     public function update(Request $request, string $id)
     {
-        $updatedChangements = $request->all();
-        $ids = collect($updatedChangements)->pluck('id')->filter();
-
-        $changements = Changement::where('matche_id', $id);
-
-        if ($ids) {
-            $changements->whereNotIn('id', $ids)->delete();
-        }
-
-        foreach ($updatedChangements as $updatedChangement) {
-            if (isset($updatedChangement['id'])) {
-                $changement = Changement::find($updatedChangement['id']);
-                if ($changement) {
-                    $changement->update($updatedChangement);
-                } else {
-                    Changement::create($updatedChangement);
-                }
-            } else {
-                Changement::create($updatedChangement);
-            }
-        }
-
         return [
             "status" => true,
-            "data" => $updatedChangements
+            "data" => $this->eventsSync(Changement::class, $id, $request->all()),
         ];
     }
 
@@ -72,10 +47,6 @@ class ChangementController extends Controller
      */
     public function destroy(string $id)
     {
-        $changement = Changement::find($id);
-        $changement->delete();
-        return [
-            "status" => true
-        ];
+        return $this->eventsDestroy(Changement::class, $id);
     }
 }

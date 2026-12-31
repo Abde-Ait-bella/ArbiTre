@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { axiosClinet } from '../../Api/axios';
+import { toast } from 'react-toastify';
 
 export const usePdfPrinter = () => {
     const [isPdfLoading, setIsPdfLoading] = useState(false);
@@ -236,7 +237,7 @@ export const usePdfPrinter = () => {
         } catch (error) {
             setIsPdfLoading(false);
             console.error("Erreur lors de la récupération du PDF:", error);
-            alert("فشل في إنشاء تقرير PDF");
+            toast.error("فشل في إنشاء تقرير PDF. حاول مرة أخرى.");
         }
     };
 

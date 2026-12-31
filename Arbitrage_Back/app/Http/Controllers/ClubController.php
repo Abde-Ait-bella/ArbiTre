@@ -10,15 +10,22 @@ class ClubController extends Controller
 {
     public function index()
     {
-        $club = Club::with('stade', 'stade.Ville')->get();
-        return $club;
+        return $this->scopeOwned(Club::with('stade', 'stade.Ville'))->get();
     }
-     /**
+
+    /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        $club = Club::create($request->all());
+        $request->validate([
+            'nom' => 'required|string|max:255',
+        ]);
+
+        $data = $request->all();
+        $data['user_id'] = $this->ownerId($request);
+        $club = Club::create($data);
+
         return [
             "status" => true,
             "data" => $club
@@ -30,21 +37,20 @@ class ClubController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $club = Club::find($id);
-        $club->update($request->all());
+        $club = $this->findOwnedOrFail(Club::class, $id);
+        $club->update($this->updatableData($request));
         return [
             "status" => true,
             "data" => $club
         ];
     }
 
-    // /**
-    //  * Remove the specified resource from storage.
-    //  */
+    /**
+     * Remove the specified resource from storage.
+     */
     public function destroy(string $id)
     {
-         $club = Club::find($id);
-         $club->delete();
-
+        $this->findOwnedOrFail(Club::class, $id)->delete();
+        return ["status" => true];
     }
 }

@@ -10,21 +10,23 @@ class StadeController extends Controller
 {
     public function index()
     {
-        $stades = Stade::with('ville')->get();
-        return $stades;
+        return $this->scopeOwned(Stade::with('ville'))->get();
     }
+
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        // $stade = Stade::create($request->all());
+        $request->validate([
+            'nom' => 'required|string|max:255',
+            'ville_id' => 'required|integer|exists:villes,id',
+        ]);
 
         $stade = new Stade();
-
         $stade->nom = $request->nom;
         $stade->ville_id = $request->ville_id;
-        $stade->user_id = $request->user_id;
+        $stade->user_id = $this->ownerId($request);
         $stade->save();
 
         return [
@@ -38,13 +40,12 @@ class StadeController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $stade = Stade::find($id);
-        $stade->update($request->all());
+        $stade = $this->findOwnedOrFail(Stade::class, $id);
+        $stade->update($this->updatableData($request));
         return [
             "status" => true,
             "data" => $stade
         ];
-
     }
 
     /**
@@ -52,8 +53,7 @@ class StadeController extends Controller
      */
     public function destroy(string $id)
     {
-         $stade = Stade::find($id);
-         $stade->delete();
-
+        $this->findOwnedOrFail(Stade::class, $id)->delete();
+        return ["status" => true];
     }
 }

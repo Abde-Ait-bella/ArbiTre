@@ -5,30 +5,31 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\Ville;
 use Illuminate\Http\Request;
-// use Illuminate\Support\Facades\Auth;
 
 class VilleController extends Controller
 {
     public function index()
     {
-        $villes = Ville::all();
-        return $villes;
+        return $this->scopeOwned(Ville::query())->get();
     }
+
     /**
      * Store a newly created resource in storage.
      */
     public function store(Request $request)
     {
-        $ville = new Ville;
+        $request->validate([
+            'nom' => 'required|string|max:255',
+        ]);
 
+        $ville = new Ville;
         $ville->nom = $request->nom;
-        $ville->user_id = $request->user_id;
+        $ville->user_id = $this->ownerId($request);
         $ville->save();
 
         return [
             "status" => true,
             "data" => $ville,
-            // '$request->user_id' => $request->user_id,
         ];
     }
 
@@ -37,8 +38,8 @@ class VilleController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $ville = Ville::find($id);
-        $ville->update($request->all());
+        $ville = $this->findOwnedOrFail(Ville::class, $id);
+        $ville->update($this->updatableData($request));
         return [
             "status" => true,
             "data" => $ville
@@ -50,7 +51,7 @@ class VilleController extends Controller
      */
     public function destroy(string $id)
     {
-        $ville = Ville::find($id);
-        $ville->delete();
+        $this->findOwnedOrFail(Ville::class, $id)->delete();
+        return ["status" => true];
     }
 }

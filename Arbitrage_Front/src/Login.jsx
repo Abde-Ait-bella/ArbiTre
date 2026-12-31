@@ -3,7 +3,8 @@ import { axiosClinet } from "./Api/axios";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthUser } from "./AuthContext";
 import Logo from "./Component/Utils/Logo";
-import { showSuccessToast, showAccessDeniedToast } from "./Component/Utils/ToastProvider";
+import "./style/ux.css";
+import { showSuccessToast, showInfoToast, showAccessDeniedToast } from "./Component/Utils/ToastProvider";
 
 // Styles CSS pour les champs en erreur
 const loginStyles = {
@@ -62,7 +63,6 @@ function Login() {
     });
     const [errors, setErrors] = useState();
     const [errorBack, setErrorBack] = useState('');
-    const [isValide, setIsValide] = useState(false);
     const [visible, setVisible] = useState(false);
     const [loadingLogin, setLoadingLogin] = useState(false);
     const [loading, setLoading] = useState(true);
@@ -80,40 +80,33 @@ function Login() {
 
 
 
-    const handelCHange = (e) => {
-        const newObject = { ...values, [e.target.name]: e.target.value };
-        setValues(newObject);
-        Validation(values);
-    }
-
+    // Valide les valeurs passées (et non l'état précédent du formulaire).
+    // Au login, seul le format de l'email est contrôlé : la règle du mot de passe
+    // ne s'applique qu'à l'inscription, sinon des mots de passe valides seraient refusés.
     const Validation = (values) => {
         const errors = {}
-        let formIsValid = true
+        const email_pattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-        const email_pattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,6}$/;
-        const password_pattern = /^(?=.*\d)(?=.*[a-z])[a-zA-Z0-9\S]{8,}$/;
-
-        if (values?.email === "") {
+        if (!values.email.trim()) {
             errors.email = "ادخل البريد الالكتروني";
-            formIsValid = false
-        }
-        else if (!email_pattern.test(values?.email)) {
+        } else if (!email_pattern.test(values.email.trim())) {
             errors.email = "البريد الالكتروني غير صحيح";
-            formIsValid = false
         }
 
-        if (values?.password === "") {
+        if (!values.password) {
             errors.password = "ادخل الرمز السري";
-            formIsValid = false
-        }
-        else if (!password_pattern.test(values?.password)) {
-            errors.password = `الرمز السري غير صالح "يجب أن يتكون على أرقام وحروف"`;
-            formIsValid = false
         }
 
-        setIsValide(formIsValid)
-        setErrors(errors)
         return errors;
+    }
+
+    const handelCHange = (e) => {
+        const newValues = { ...values, [e.target.name]: e.target.value };
+        setValues(newValues);
+        // Une erreur déjà affichée disparaît dès que le champ est corrigé
+        if (errors?.[e.target.name]) {
+            setErrors(Validation(newValues));
+        }
     }
 
     // show password
@@ -125,16 +118,17 @@ function Login() {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setErrors(Validation(values));
         setErrorBack(false)
 
-        if (isValide) {
+        const formErrors = Validation(values);
+        setErrors(formErrors);
+
+        if (Object.keys(formErrors).length === 0) {
             setLoadingLogin(true);
-            await axiosClinet.post('/login', values).then(
+            await axiosClinet.post('/login', { ...values, email: values.email.trim() }).then(
                 (response) => {
                     const { status, data } = response;
                     userDataLogin(data.user)
-                    console.log("status:", status);
                     
                     if (status === 200) {
                         setLoadingLogin(false)
@@ -146,7 +140,8 @@ function Login() {
                             showSuccessToast("تم تسجيل الدخول بنجاح! مرحبا بك.");
                             navigate('/dashboard/home');
                         } else if (data.user.status === 'pending') {
-                            showAccessDeniedToast('pending');
+                            // Mode limité : il consulte le dashboard en attendant l'acceptation
+                            showInfoToast("مرحبا بك! حسابك قيد المراجعة، يمكنك تصفح المنصة وستُفتح الإضافة بعد قبوله.");
                             navigate('/dashboard/home');
                         } else if (data.user.status === 'rejected') {
                             showAccessDeniedToast('rejected');
@@ -159,11 +154,11 @@ function Login() {
             ).catch((error) => {
                 const response = error.response;
                 // Gestion des erreurs d'authentification
-                if (response?.data?.message === "These credentials do not match our records.") {
+                if (response?.status === 403 && !response?.data?.user_status) {
                     setErrorBack("هذه المعلومات لا تتطابق مع سجلاتنا .");
                     // showErrorToast("الاسم أو كلمة المرور غير صحيحة، يرجى التحقق والمحاولة مرة أخرى.");
-                } else if (response?.data?.message === "Too many login attempts. Please try again in 12 seconds.") {
-                    setErrorBack("هناك عدد كبير جدًا من محاولات تسجيل الدخول. يرجى المحاولة مرة أخرى خلال 12 ثانية.");
+                } else if (response?.status === 429) {
+                    setErrorBack("هناك عدد كبير جدًا من محاولات تسجيل الدخول. يرجى الانتظار قليلاً ثم المحاولة مرة أخرى.");
                     // showErrorToast("عدد كبير من محاولات تسجيل الدخول. يرجى الانتظار قليلاً قبل المحاولة مرة أخرى.");
                 } else if (response?.status === 403 && response?.data?.user_status) {
                     // Gestion des erreurs de statut utilisateur
@@ -218,7 +213,7 @@ function Login() {
                     </div>
                     :
                     <div>
-                        <form action="" onSubmit={handleSubmit}>
+                        <form action="" onSubmit={handleSubmit} noValidate>
                             <div className="container-fluid">
                                 <div className="row h-100 align-items-center justify-content-center" style={{ minHeight: '100vh' }}>
                                     <div className="col-md-5">
@@ -236,7 +231,7 @@ function Login() {
                                                 </div>
                                             )}
                                             <div className="mb-5 d-flex align-items-center justify-content-between">
-                                                <span className="pt-2 fs-2 fw-bold">ت الدخول</span>
+                                                <h1 className="pt-2 mb-0 fs-2 fw-bold text-white">تسجيل الدخول</h1>
                                                 <Link to="/" className="logo">
                                                     <Logo variant="red" size="medium" className="text-primary" />
                                                 </Link>
@@ -249,6 +244,9 @@ function Login() {
                                                     dir="ltr" 
                                                     id="floatingInput" 
                                                     placeholder="name@example.com" 
+                                                    value={values.email}
+                                                    autoComplete="email"
+                                                    autoFocus
                                                     onChange={handelCHange} 
                                                 />
                                                 <label style={{right: "0"}} htmlFor="floatingInput">البريد الالكتروني</label>
@@ -260,8 +258,8 @@ function Login() {
                                                 </p>
                                             )}
 
-                                            <div className="mb-4 form-floating d-flex align-items-center justify-content-around">
-                                                <div className={`form-floating col-10 ${errors?.password ? 'has-error' : ''}`}>
+                                            <div className="mb-4">
+                                                <div className={`form-floating position-relative ${errors?.password ? 'has-error' : ''}`}>
                                                     <input 
                                                         type={inputType} 
                                                         name="password" 
@@ -269,11 +267,18 @@ function Login() {
                                                         dir="ltr" 
                                                         id="floatingPassword" 
                                                         placeholder="Password" 
+                                                        value={values.password}
+                                                        autoComplete="current-password"
                                                         onChange={handelCHange} 
+                                                        style={{ paddingLeft: '3rem' }}
                                                     />
                                                     <label style={{right: "0"}} htmlFor="floatingPassword">الرمز السري</label>
+                                                    {/* Afficher / masquer le mot de passe, à l'intérieur du champ */}
+                                                    <button type="button" onClick={togglePassword} aria-label={visible ? 'إخفاء الرمز السري' : 'إظهار الرمز السري'}
+                                                        style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, color: '#a3a8bd', padding: 8, zIndex: 5 }}>
+                                                        <i className={iconType} aria-hidden="true"></i>
+                                                    </button>
                                                 </div>
-                                                <i className={`${iconType} me-2`} onClick={togglePassword} ></i>
                                             </div>
                                             
                                             {errors?.password && (
@@ -289,7 +294,7 @@ function Login() {
                                             </div>
                                             <button 
                                                 type="submit" 
-                                                className="py-3 mb-4 btn btn-danger w-100 fw-bold" 
+                                                className="py-3 mb-4 ux-btn-primary w-100" style={{ height: 52 }} 
                                                 disabled={loadingLogin}
                                             >
                                                 {!loadingLogin ? 'تسجيل الدخول' : 'جاري التحميل...'}

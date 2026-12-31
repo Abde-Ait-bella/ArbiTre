@@ -13,13 +13,51 @@ use App\Models\Changement;
 use App\Models\Penalty;
 use App\Models\Ville;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MatcheController extends Controller
 {
     public function index()
     {
-        $matche = Matche::with(['stade.ville', 'ville', 'delegue.ville', 'competition', 'saison'])->get();
-        return $matche;
+        $query = Matche::with(['stade.ville', 'ville', 'delegue.ville', 'competition', 'saison']);
+        return $this->scopeOwned($query, false)->get();
+    }
+
+    /**
+     * Remplace les noms (string) envoyés par le front par les IDs correspondants,
+     * en créant au besoin villes, arbitres, délégué, stade et clubs.
+     */
+    private function resolveRelations(array &$data, $user_id): void
+    {
+        // Villes
+        $this->handleVille($data, 'centre_ville', $user_id);
+        $this->handleVille($data, 'assistant_1_ville', $user_id);
+        $this->handleVille($data, 'assistant_2_ville', $user_id);
+        $this->handleVille($data, 'delegue_ville', $user_id);
+        $this->handleVille($data, 'ville_id', $user_id);
+        $this->handleVille($data, 'arbitre_4_ville', $user_id);
+
+        // Arbitres
+        $this->handleArbitre($data, 'arbitre_c_id', 'centre', $user_id, $data['centre_ville'] ?? null);
+        $this->handleArbitre($data, 'arbitre_a1_id', 'assistant', $user_id, $data['assistant_1_ville'] ?? null);
+        $this->handleArbitre($data, 'arbitre_a2_id', 'assistant', $user_id, $data['assistant_2_ville'] ?? null);
+
+        if (isset($data['arbitre_4_id'])) {
+            $this->handleArbitre($data, 'arbitre_4_id', 'centre', $user_id, $data['arbitre_4_ville'] ?? null);
+        } else {
+            $data['arbitre_4_id'] = null;
+            $data['arbitre_4_ville'] = null;
+        }
+
+        // Délégué
+        $this->handleDelegue($data, 'delegue_id', $user_id, $data['delegue_ville'] ?? null);
+
+        // Stade
+        $this->handleStade($data, 'stade_id', $user_id, $data['ville_id'] ?? null);
+
+        // Clubs
+        $this->handleClub($data, 'club_id_1', $user_id, $data['stade_id'] ?? null, $data['ville_id'] ?? null);
+        $this->handleClub($data, 'club_id_2', $user_id, null, null);
     }
 
     /**
@@ -29,40 +67,14 @@ class MatcheController extends Controller
     {
         try {
             $data = $request->all();
-            $user_id = $request->user_id;   
+            $user_id = $this->ownerId($request);
+            $data['user_id'] = $user_id;
 
-            // Fonction pour créer ou récupérer une ville
-            $this->handleVille($data, 'centre_ville', $user_id);
-            $this->handleVille($data, 'assistant_1_ville', $user_id);
-            $this->handleVille($data, 'assistant_2_ville', $user_id);
-            $this->handleVille($data, 'delegue_ville', $user_id);
-            $this->handleVille($data, 'ville_id', $user_id);
-            $this->handleVille($data, 'arbitre_4_ville', $user_id);
-
-            // Fonction pour créer ou récupérer un arbitre
-            $this->handleArbitre($data, 'arbitre_c_id', 'centre', $user_id, $data['centre_ville']);
-            $this->handleArbitre($data, 'arbitre_a1_id', 'assistant', $user_id, $data['assistant_1_ville']);
-            $this->handleArbitre($data, 'arbitre_a2_id', 'assistant', $user_id, $data['assistant_2_ville']);
-            
-            if (isset($data['arbitre_4_id'])) {
-                $this->handleArbitre($data, 'arbitre_4_id', 'centre', $user_id, $data['arbitre_4_ville']);
-            } else {
-                $data['arbitre_4_id'] = null;
-                $data['arbitre_4_ville'] = null;
-            }
-
-            // Fonction pour créer ou récupérer un délégué
-            $this->handleDelegue($data, 'delegue_id', $user_id, $data['delegue_ville']);
-
-            // Fonction pour créer ou récupérer un stade
-            $this->handleStade($data, 'stade_id', $user_id, $data['ville_id']);
-
-            // Fonction pour créer ou récupérer les clubs
-            $this->handleClub($data, 'club_id_1', $user_id, $data['stade_id'], $data['ville_id']);
-            $this->handleClub($data, 'club_id_2', $user_id, null, null);
-
-            // Créer le match avec les IDs numériques
-            $match = Matche::create($data);
+            $match = DB::transaction(function () use (&$data, $user_id) {
+                $this->resolveRelations($data, $user_id);
+                return Matche::create($data);
+            });
+            $data['id'] = $match->id;
 
             return response()->json([
                 'status' => true,
@@ -264,42 +276,18 @@ class MatcheController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        // 404 si le match n'existe pas, 403 s'il appartient à un autre utilisateur
+        $matche = $this->authorizeMatche($id);
+
         try {
-            $data = $request->all();
-            $user_id = $request->input('user_id');
+            $data = $this->updatableData($request);
+            $user_id = $matche->user_id;
 
-            // Gestion des villes
-            $this->handleVille($data, 'centre_ville', $user_id);
-            $this->handleVille($data, 'assistant_1_ville', $user_id);
-            $this->handleVille($data, 'assistant_2_ville', $user_id);
-            $this->handleVille($data, 'delegue_ville', $user_id);
-            $this->handleVille($data, 'ville_id', $user_id);
-            $this->handleVille($data, 'arbitre_4_ville', $user_id);
+            DB::transaction(function () use (&$data, $user_id, $matche) {
+                $this->resolveRelations($data, $user_id);
+                $matche->update($data);
+            });
 
-            // Gestion des arbitres
-            $this->handleArbitre($data, 'arbitre_c_id', 'centre', $user_id, $data['centre_ville']);
-            $this->handleArbitre($data, 'arbitre_a1_id', 'assistant', $user_id, $data['assistant_1_ville']);
-            $this->handleArbitre($data, 'arbitre_a2_id', 'assistant', $user_id, $data['assistant_2_ville']);
-
-            if (isset($data['arbitre_4_id'])) {
-                $this->handleArbitre($data, 'arbitre_4_id', 'centre', $user_id, $data['arbitre_4_ville']);
-            } else {
-                $data['arbitre_4_id'] = null;
-                $data['arbitre_4_ville'] = null;
-            }
-
-            // Gestion du délégué
-            $this->handleDelegue($data, 'delegue_id', $user_id, $data['delegue_ville']);
-
-            // Gestion du stade
-            $this->handleStade($data, 'stade_id', $user_id, $data['ville_id']);
-
-            // Gestion des clubs
-            $this->handleClub($data, 'club_id_1', $user_id, $data['stade_id'], $data['ville_id']);
-            $this->handleClub($data, 'club_id_2', $user_id, null, null);
-
-            $matche = Matche::find($id);
-            $matche->update($data);
             return [
                 "status" => true,
                 "data" => $matche
@@ -317,19 +305,17 @@ class MatcheController extends Controller
      */
     public function destroy(string $id)
     {
-        $matche = Matche::find($id);
-        $matche->delete();
+        $matche = $this->authorizeMatche($id);
 
-        $penalty = Penalty::where('matche_id', $id);
-        $penalty->delete();
+        // Supprimer d'abord les événements, puis le match
+        DB::transaction(function () use ($matche) {
+            Penalty::where('matche_id', $matche->id)->delete();
+            Avertissement::where('matche_id', $matche->id)->delete();
+            But::where('matche_id', $matche->id)->delete();
+            Changement::where('matche_id', $matche->id)->delete();
+            $matche->delete();
+        });
 
-        $avert = Avertissement::where('matche_id', $id);
-        $avert->delete();
-
-        $but = But::where('matche_id', $id);
-        $but->delete();
-
-        $changement = Changement::where('matche_id', $id);
-        $changement->delete();
+        return ["status" => true];
     }
 }

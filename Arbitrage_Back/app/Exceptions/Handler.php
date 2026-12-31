@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Database\QueryException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -25,6 +26,16 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             //
+        });
+
+        // Suppression refusée car l'élément est encore utilisé (clé étrangère RESTRICT)
+        $this->renderable(function (QueryException $e, $request) {
+            if (($e->errorInfo[1] ?? null) === 1451) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Impossible de supprimer cet élément : il est utilisé dans un ou plusieurs matchs.',
+                ], 409);
+            }
         });
     }
 }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'react-toastify';
 import { axiosClinet } from '../../Api/axios';
 import { AuthUser } from '../../AuthContext';
 
@@ -53,15 +54,24 @@ export const useDeleteItem = (endpoint, redirectPath = null) => {
             await axiosClinet.delete(`${endpoint}/${id}`);
             
             
-            // Redirection si nécessaire
+            // La page de redirection affiche la notification de succès
             if (redirectPath) {
                 navigate(redirectPath);
+            } else {
+                toast.success('تم الحذف بنجاح', { autoClose: 3500 });
             }
             
             return true;
         } catch (error) {
-            console.error(`❌ Erreur suppression ID ${id}:`, error);
-            alert('فشل في حذف العنصر');
+            const status = error?.response?.status;
+            const message = status === 409
+                ? 'لا يمكن حذف هذا العنصر لأنه مستعمل في مباراة أو أكثر' // utilisé dans un ou plusieurs matchs
+                : status === 403
+                    ? 'ليس لديك صلاحية حذف هذا العنصر'
+                    : status === 429
+                        ? 'طلبات كثيرة في وقت قصير. انتظر دقيقة ثم حاول مرة أخرى.'
+                        : 'فشل في حذف العنصر. حاول مرة أخرى.';
+            toast.error(message, { autoClose: 6000 });
             return false;
         } finally {
             setLoadingDelete(false);

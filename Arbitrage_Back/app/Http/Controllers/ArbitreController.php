@@ -9,9 +9,9 @@ class ArbitreController extends Controller
 {
     public function index()
     {
-        $arbitres = Arbitre::with('ville')->get();
-        return $arbitres;
+        return $this->scopeOwned(Arbitre::with('ville'))->get();
     }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -21,14 +21,15 @@ class ArbitreController extends Controller
             'nom' => 'required|string|max:255',
             'prenom' => 'required|string|max:255',
             'type' => 'required',
-            'user_id' => 'required|integer',
-            'ville_id' => 'required|integer'
+            'ville_id' => 'required|integer|exists:villes,id'
         ]);
+
+        $userId = $this->ownerId($request);
 
         // Vérifier si l'arbitre existe déjà
         $existingArbitre = Arbitre::where('nom', strtoupper($request->nom))
             ->where('prenom', strtoupper($request->prenom))
-            ->where('user_id', $request->user_id)
+            ->where('user_id', $userId)
             ->first();
 
         if ($existingArbitre) {
@@ -42,7 +43,7 @@ class ArbitreController extends Controller
             'prenom' => strtoupper($request->prenom),
             'type' => $request->type,
             'ville_id' => $request->ville_id,
-            'user_id' => $request->user_id
+            'user_id' => $userId
         ]);
 
         return response()->json($arbitre, 201);
@@ -53,8 +54,8 @@ class ArbitreController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $arbitre = Arbitre::find($id);
-        $arbitre->update($request->all());
+        $arbitre = $this->findOwnedOrFail(Arbitre::class, $id);
+        $arbitre->update($this->updatableData($request));
         return [
             "status" => true,
             "data" => $arbitre
@@ -66,7 +67,7 @@ class ArbitreController extends Controller
      */
     public function destroy(string $id)
     {
-        $arbitre = Arbitre::find($id);
-        $arbitre->delete();
+        $this->findOwnedOrFail(Arbitre::class, $id)->delete();
+        return ["status" => true];
     }
 }

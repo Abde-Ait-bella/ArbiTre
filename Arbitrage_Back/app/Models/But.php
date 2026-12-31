@@ -17,6 +17,11 @@ class But extends Model
         'minute',
     ];
 
+    public function matche()
+    {
+        return $this->belongsTo(Matche::class);
+    }
+
     public function club(){
         return $this->belongsTo(Club::class);
     }

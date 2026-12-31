@@ -1,0 +1,69 @@
+/* Styles communs : confirmation, listes en cartes (téléphone), état vide, cellule de match. */
+
+/* ---------- Boutons ---------- */
+.ux-btn-primary, .ux-btn-danger, .ux-btn-ghost {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 20px; border-radius: 10px; font-family: Cairo, sans-serif;
+  font-size: 15px; font-weight: 700; cursor: pointer; border: 1px solid transparent; text-decoration: none;
+}
+.ux-btn-primary { background: #f5b301 !important; border-color: #f5b301 !important; color: #1a1406 !important; }
+.ux-btn-primary:hover { background: #ffc21a !important; }
+.ux-btn-danger { background: #e5484d !important; border-color: #e5484d !important; color: #fff !important; }
+.ux-btn-ghost { background: transparent !important; border-color: #4a5070 !important; color: #e8e9ef !important; }
+.ux-btn-primary:focus-visible, .ux-btn-danger:focus-visible, .ux-btn-ghost:focus-visible { outline: 3px solid #f5b301; outline-offset: 2px; }
+
+/* ---------- Fenêtre de confirmation ---------- */
+.ux-confirm { direction: rtl; font-family: Cairo, sans-serif; width: min(440px, 92vw); }
+.ux-confirm .p-dialog-header, .ux-confirm .p-dialog-content, .ux-confirm .p-dialog-footer { background: #1c1e2a; color: #e8e9ef; }
+.ux-confirm .p-dialog-header { border-bottom: 1px solid #2c3042; }
+.ux-confirm .p-dialog-title { font-weight: 800; font-size: 18px; }
+.ux-confirm .p-dialog-content { gap: 14px; padding-top: 20px; line-height: 1.7; font-size: 15px; }
+.ux-confirm .p-confirm-dialog-icon { color: #ffb86b; font-size: 26px; margin: 0 !important; }
+.ux-confirm .p-confirm-dialog-message { margin: 0 !important; }
+.ux-confirm .p-dialog-footer { display: flex; gap: 10px; justify-content: flex-start; border-top: 1px solid #2c3042; }
+.ux-confirm .p-dialog-footer .p-button { margin: 0 !important; }
+
+/* ---------- État vide ---------- */
+.ux-empty { padding: 40px 16px; text-align: center; color: #a3a8bd; font-family: Cairo, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.ux-empty i { font-size: 34px; color: #4a5070; }
+.ux-empty b { color: #e8e9ef; font-size: 17px; }
+
+/* ---------- Cellule « match » (domicile – score – extérieur) ---------- */
+.ux-match { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; direction: rtl; }
+.ux-match .t { font-weight: 600; color: #e8e9ef; line-height: 1.35; }
+.ux-match .t.left { text-align: left; }
+.ux-match .t.right { text-align: right; }
+.ux-match .t small { display: block; color: #a3a8bd; font-weight: 400; font-size: 12px; }
+.ux-score { direction: ltr; background: #0f172a; border: 1px solid #334155; color: #fff; border-radius: 8px; padding: 2px 10px; font-weight: 800; font-size: 15px; white-space: nowrap; }
+
+/* ---------- Liste en cartes (téléphone) ---------- */
+.ux-cards { display: flex; flex-direction: column; gap: 12px; direction: rtl; text-align: right; font-family: Cairo, sans-serif; }
+.ux-card { background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.ux-card-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: #a3a8bd; font-size: 13px; }
+.ux-card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; border-top: 1px solid #1f2937; padding-top: 8px; }
+.ux-card-title { font-weight: 700; color: #e8e9ef; font-size: 16px; }
+.ux-more { align-self: center; }
+.ux-count { color: #a3a8bd; font-size: 13px; text-align: center; }
+
+/* ---------- Formulaires de base ---------- */
+.ux-req { color: #f5b301; font-weight: 800; }
+/* Les cartes de formulaire sont en text-center : libellés et erreurs alignés à droite pour la lecture */
+.form-label, .modern-error, .invalid-feedback { display: block; text-align: right; }
+.modern-input::placeholder { color: #8a90a6; }
+
+/* ---------- Rapport détaillé : blocs vides masqués à l'écran, imprimés quand même ---------- */
+@media screen { .ux-empty-block { display: none !important; } }
+
+
+/* ---------- Compte en attente (mode limité) ---------- */
+.ux-pending-banner { display: flex; align-items: center; gap: 14px; margin: 16px 24px 0; padding: 12px 16px; border-radius: 10px; background: #3a2f0b; border: 1px solid #f5b301; color: #f3e6bd; direction: rtl; font-family: Cairo, sans-serif; }
+.ux-pending-banner > i { font-size: 22px; color: #f5b301; }
+.ux-pending-banner > div { display: flex; flex-direction: column; flex: 1; line-height: 1.6; }
+.ux-pending-banner b { color: #fff; font-size: 16px; }
+.ux-pending-contact { white-space: nowrap; padding: 8px 12px; border-radius: 8px; background: #25d366; color: #fff !important; font-weight: 700; text-decoration: none; }
+.ux-pending-contact:hover { background: #1fb457; }
+@media (max-width: 576px) { .ux-pending-banner { flex-wrap: wrap; margin: 12px; } .ux-pending-contact { width: 100%; text-align: center; } }
+
+/* ---------- Formulaires d'authentification ---------- */
+.ux-auth-hint { color: #a3a8bd; font-size: 13px; margin: -6px 4px 14px; text-align: right; }
+.ux-auth-error { color: #ff6b6b; font-size: 14px; margin: -6px 4px 14px; text-align: right; }

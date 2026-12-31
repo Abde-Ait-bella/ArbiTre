@@ -1,175 +1,138 @@
 import React, { useState } from "react";
 import { axiosClinet } from "../Api/axios";
 import { AuthUser } from "../AuthContext";
+import { PASSWORD_RULE, passwordError, backendFieldErrors } from "./Utils/passwordRule";
+import "../style/ux.css";
+
+const EMPTY_PASSWORD = { old_password: '', new_password: '' };
+
+// Valident les valeurs passées, pas l'état précédent du formulaire
+const validateName = (name) => {
+    if (!name.trim()) return { name: "ادخل الاسم" };
+    if (/^\d+$/.test(name.trim())) return { name: "الاسم غير صحيح" };
+    return {};
+};
+
+const validatePassword = (values) => {
+    const errors = {};
+    // Mot de passe actuel : seulement non vide (il peut dater d'avant la règle actuelle)
+    if (!values.old_password) errors.old_password = "ادخل الرمز السري الحالي";
+    const error = passwordError(values.new_password);
+    if (error) errors.new_password = error;
+    else if (values.new_password === values.old_password) errors.new_password = "الرمز السري الجديد يجب أن يختلف عن الحالي";
+    return errors;
+};
 
 const Settings = () => {
-    const [password, setPassword] = useState({
-        old_password: null,
-        new_password: null
-    });
-
-    // Récupérer user et la fonction updateUserData du contexte
     const { user, updateUserData } = AuthUser();
-    const [name, setName] = useState();
 
-    // Le reste des états restent identiques
-    const [valide, setIsValide] = useState(false);
-    const [valideName, setIsValideName] = useState(false);
-    const [errors, setErrors] = useState();
-    const [response, setResponse] = useState();
-    const [errorsBack, setErrorsBack] = useState();
-    const [visible, setVisible] = useState();
+    const [name, setName] = useState(user?.name || '');
+    const [password, setPassword] = useState(EMPTY_PASSWORD);
+    const [errors, setErrors] = useState({});
+    const [success, setSuccess] = useState({});
+    const [errorsBack, setErrorsBack] = useState({});
     const [loading, setLoading] = useState(false);
+    const [visible, setVisible] = useState(false);
 
-    // Fonctions existantes sans modification
-    const handelCHangePassword = (e) => {
-        const newObject = { ...password, [e.target.name]: e.target.value };
-        setPassword(newObject);
-        Validation(newObject)
-    }
+    const resetMessages = () => { setErrors({}); setSuccess({}); setErrorsBack({}); };
 
     const handelCHangeName = (e) => {
-        const nameChange =  { [e.target.name]: e.target.value };
-        setName(nameChange);
-        Validation(nameChange)
+        setName(e.target.value);
+        if (errors.name) setErrors(validateName(e.target.value));
     }
 
-
-    const Validation = (data) => {
-        const errors = {}
-        let formIsValid = true
-        let formIsValidName = true
-
-        const password_pattern = /^(?=.*\d)(?=.*[a-z])[a-zA-Z0-9\S]{8,}$/;
-        const name_pattern = /^(?!\d+$).*/;
-            if (password.old_password !== null) {     
-                if (data?.old_password === "") {
-                    errors.old_password = "ادخل الرمز السري";
-                    formIsValid = false
-                }
-                else if (!password_pattern.test(data?.old_password)) {
-                    errors.old_password = `الرمز السري غير صالح "يجب أن يتكون على أرقام وحروف"`;
-                    formIsValid = false
-                }
-            }
-        
-            if (password.old_password !== null) {     
-                if (data?.new_password === "") {
-                    errors.new_password = "ادخل الرمز السري";
-                    formIsValid = false
-                }
-                else if (!password_pattern.test(data?.new_password)) {
-                    errors.new_password = `الرمز السري غير صالح "يجب أن يتكون على أرقام وحروف"`;
-                    formIsValid = false
-                }
-            }
-   
-        if (data?.name == "") {
-            errors.name = "ادخل الاسم";
-            formIsValidName = false
-        } else if (!name_pattern.test(data?.name)) {
-            errors.name = "الاسم غير صحيح";
-            formIsValidName = false
-        }
-        
-     
-        setIsValide(formIsValid)
-        setIsValideName(formIsValidName)
-        setErrors(errors)
-        return errors;
-    }
-
-    const resetPassword = () => {
-        setPassword({
-            old_password: null,
-            new_password: null
-        })
-
-    }
-
-    const resetName = () => {
-        setName(null)
-
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        const erreursBack = {};
-        const responses = {};
-        if (password.old_password !== null && password.new_password !== null) {
-            // Code existant pour la mise à jour du mot de passe
-            // ...
-        } else if(name) {     
-            setErrors(Validation(name))
-            {
-                if (valideName) {
-                    setLoading(true)
-                    await axiosClinet.post('change_name', name).then(
-                        (response) => {
-                            setLoading(false);
-                            erreursBack.name = '';
-                            responses.name = response?.data?.message;
-                            setErrorsBack(erreursBack)
-                            setResponse(responses)
-                            
-                            // Mise à jour du localStorage avec le nouveau nom
-                            if (response.status === 200) {
-                                // Mettre à jour user dans le contexte et le localStorage
-                                updateUserData({ name: name.name });
-                            }
-                        }).catch(({ response }) => {
-                            responses.name = '';
-                            setLoading(false);
-                            erreursBack.name = 'لم يتم تغيير الإسم حذث خطأ ما' ;
-                            setErrorsBack(erreursBack)
-                            setResponse(responses)
-                        })
-                }
-            }
+    const handelCHangePassword = (e) => {
+        const newValues = { ...password, [e.target.name]: e.target.value };
+        setPassword(newValues);
+        // Une erreur affichée disparaît dès que le champ est corrigé
+        if (errors.old_password || errors.new_password) {
+            const next = validatePassword(newValues);
+            setErrors((prev) => Object.fromEntries(Object.keys(prev).filter((k) => next[k]).map((k) => [k, next[k]])));
         }
     }
 
+    const backError = (response, fallback) =>
+        response?.status === 403 && response?.data?.read_only ? response.data.message : (response?.data?.message || fallback);
 
-    const togglePassword = () => {
-        setVisible((visible) => !visible)
+    const submitName = async (e) => {
+        e.preventDefault();
+        resetMessages();
+        const formErrors = validateName(name);
+        setErrors(formErrors);
+        if (Object.keys(formErrors).length > 0) return;
+
+        setLoading(true);
+        try {
+            const response = await axiosClinet.post('change_name', { name: name.trim() });
+            setSuccess({ name: response?.data?.message });
+            updateUserData({ name: name.trim() });
+        } catch ({ response }) {
+            if (response?.status === 422) setErrors(backendFieldErrors(response));
+            else setErrorsBack({ name: backError(response, 'لم يتم تغيير الإسم، حدث خطأ ما') });
+        } finally {
+            setLoading(false);
+        }
     }
+
+    const submitPassword = async (e) => {
+        e.preventDefault();
+        resetMessages();
+        const formErrors = validatePassword(password);
+        setErrors(formErrors);
+        if (Object.keys(formErrors).length > 0) return;
+
+        setLoading(true);
+        try {
+            const response = await axiosClinet.post('change_password', password);
+            setSuccess({ password: response?.data?.message });
+            setPassword(EMPTY_PASSWORD);
+        } catch ({ response }) {
+            if (response?.status === 422) setErrors(backendFieldErrors(response));
+            else setErrorsBack({ password: backError(response, 'لم يتم تغيير الرمز السري، حدث خطأ ما') });
+        } finally {
+            setLoading(false);
+        }
+    }
+
     const inputType = visible ? "text" : "password"
     const iconType = visible ? "fa-regular fa-eye" : "fa-regular fa-eye-slash"
 
+    const spinner = loading && (
+        <div className="spinner-border spinner-border-sm me-3" role="status">
+            <span className="sr-only">Loading...</span>
+        </div>
+    );
+
   return (
-    <div className='mx-4 mt-4 bg-secondary rounded p-4'>     
-        <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-            <li class="nav-item" role="presentation">
-                <button class="nav-link active btn-link" id="home-tab" data-bs-toggle="tab" data-bs-target="#name" type="button"
-                role="tab" aria-controls="home" aria-selected="true" onClick={resetPassword}>تغيير الإسم</button>
+    <div className='p-4 mx-4 mt-4 rounded bg-secondary'>
+        <ul className="mb-3 nav nav-pills" id="pills-tab" role="tablist">
+            <li className="nav-item" role="presentation">
+                <button className="nav-link active btn-link" id="home-tab" data-bs-toggle="tab" data-bs-target="#name" type="button"
+                role="tab" aria-controls="home" aria-selected="true" onClick={resetMessages}>تغيير الإسم</button>
             </li>
-            <li class="nav-item" role="presentation">
-                <button class="nav-link btn-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#password" type="button"
-                role="tab" aria-controls="profile" aria-selected="false" onClick={resetName}>تغيير الرمز السري</button>
+            <li className="nav-item" role="presentation">
+                <button className="nav-link btn-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#password" type="button"
+                role="tab" aria-controls="profile" aria-selected="false" onClick={resetMessages}>تغيير الرمز السري</button>
             </li>
         </ul>
-            <div class="tab-content" id="pills-tabContent">
-                <div class="tab-pane fade show active" id="name" role="tabpanel" aria-labelledby="pills-name-tab">
-                <div className="d-flex justify-content-center my-4">
-                        <div class="col-md-6 text-center">
-                            <div class="bg-secondary rounded h-100 p-4 pt-5">
-                            {response?.name && <div class="p-3 mb-4 bg-success text-white text-center rounded">{response?.name}</div>}
-                            {errorsBack?.name && <div class="p-3 mb-4 bg-danger text-white text-center rounded">{errorsBack?.name}</div>}
-                                <p class="mb-4 fs-2 fw-bold text-white">تغيير الإسم</p>
-                                <form onSubmit={handleSubmit}>
-                                    <div class="row mb-4 mt-lg-5 mt-4 d-flex align-items-center justify-content-between">
-                                        <div class=" col-lg-11 col-12">
-                                            <input type="text" value={name ? name?.name : user?.name} name="name" class="form-control" id="inputEmail3" onChange={handelCHangeName} placeholder="الإسم" />
+            <div className="tab-content" id="pills-tabContent">
+                <div className="tab-pane fade show active" id="name" role="tabpanel" aria-labelledby="pills-name-tab">
+                <div className="my-4 d-flex justify-content-center">
+                        <div className="text-center col-md-6">
+                            <div className="p-4 pt-5 rounded bg-secondary h-100">
+                            {success.name && <div className="p-3 mb-4 text-white text-center rounded bg-success">{success.name}</div>}
+                            {errorsBack.name && <div className="p-3 mb-4 text-white text-center rounded bg-danger">{errorsBack.name}</div>}
+                                <p className="mb-4 text-white fs-2 fw-bold">تغيير الإسم</p>
+                                <form onSubmit={submitName} noValidate>
+                                    <div className="mt-4 mb-4 row mt-lg-5">
+                                        <div className="col-12">
+                                            <input type="text" value={name} name="name" className={`form-control ${errors.name ? 'is-invalid' : ''}`} id="settingsName"
+                                                autoComplete="name" onChange={handelCHangeName} placeholder="الإسم" aria-label="الإسم" />
                                         </div>
                                     </div>
-                                    {errors?.name   && <p className="text-danger text-center mb-0">{errors?.name}</p>}
+                                    {errors.name && <p className="mb-0 text-center text-danger">{errors.name}</p>}
                                     <div className="mt-5">
-                                        <button type="submit" class="btn btn-danger pe-5 ps-5">تعديــل
-                                            {loading ? (
-                                                <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
-                                                    <span className="sr-only">Loading...</span>
-                                                </div>) : ''}
-                                        </button>
+                                        <button type="submit" className="px-5 ux-btn-primary" disabled={loading}>تعديــل{spinner}</button>
                                     </div>
                                 </form>
                             </div>
@@ -177,36 +140,42 @@ const Settings = () => {
                     </div>
                 </div>
 
-                <div class="tab-pane fade" id="password" role="tabpanel" aria-labelledby="pills-password-tab">
-                    <div className="d-flex justify-content-center my-4">
-                        <div class="col-md-6 text-center">
-                            <div class="bg-secondary rounded h-100 p-4 pt-5">
-                                {response?.password && <div class="p-3 mb-4 bg-success text-white text-center rounded">{response?.password}</div>}
-                                {errorsBack?.password && <div class="p-3 mb-4 bg-danger text-white text-center rounded">{errorsBack?.password}</div>}
-                                <p class="mb-4 fs-2 fw-bold text-white">تغيير الرمز السري</p>
-                                <form onSubmit={handleSubmit}>
-                                    <div class="row mb-4 mt-lg-5 mt-4 d-flex align-items-center justify-content-between">
-                                        <div class=" col-lg-11 col-10">
-                                            <input type={inputType} dir="ltr" name="old_password" onChange={handelCHangePassword} class="form-control" id="inputEmail3" placeholder="الرمز السري الحالي" />
+                <div className="tab-pane fade" id="password" role="tabpanel" aria-labelledby="pills-password-tab">
+                    <div className="my-4 d-flex justify-content-center">
+                        <div className="text-center col-md-6">
+                            <div className="p-4 pt-5 rounded bg-secondary h-100">
+                                {success.password && <div className="p-3 mb-4 text-white text-center rounded bg-success">{success.password}</div>}
+                                {errorsBack.password && <div className="p-3 mb-4 text-white text-center rounded bg-danger">{errorsBack.password}</div>}
+                                <p className="mb-4 text-white fs-2 fw-bold">تغيير الرمز السري</p>
+                                <form onSubmit={submitPassword} noValidate>
+                                    {/* Champ caché pour que le gestionnaire de mots de passe associe le compte */}
+                                    <input type="email" name="username" value={user?.email || ''} autoComplete="username" readOnly hidden />
+                                    <div className="mt-4 mb-4 row mt-lg-5 d-flex align-items-center justify-content-between">
+                                        <div className="col-lg-11 col-10">
+                                            <input type={inputType} dir="ltr" name="old_password" value={password.old_password} onChange={handelCHangePassword}
+                                                className={`form-control ${errors.old_password ? 'is-invalid' : ''}`} id="settingsOldPassword"
+                                                autoComplete="current-password" placeholder="الرمز السري الحالي" aria-label="الرمز السري الحالي" />
                                         </div>
                                         <div className="col-lg-1 pe-lg-0 col-2">
-                                            <i className={`${iconType}`} onClick={togglePassword} ></i>
+                                            <button type="button" onClick={() => setVisible((v) => !v)} aria-label={visible ? 'إخفاء الرمز السري' : 'إظهار الرمز السري'}
+                                                style={{ background: 'none', border: 0, color: '#a3a8bd', padding: 8 }}>
+                                                <i className={iconType} aria-hidden="true"></i>
+                                            </button>
                                         </div>
                                     </div>
-                                    {errors?.old_password && <p className="text-danger me-3 text-center">{errors?.old_password}</p>}
-                                    <div class="row mb-3 d-flex justify-content-center">
-                                        <div class="col-md-12">
-                                            <input type={inputType} dir="ltr" name="new_password" onChange={handelCHangePassword} class="form-control" id="inputEmail3" placeholder="الرمز  السري الجديد" />
+                                    {errors.old_password && <p className="text-center text-danger me-3">{errors.old_password}</p>}
+                                    <div className="mb-3 row d-flex justify-content-center">
+                                        <div className="col-md-12">
+                                            <input type={inputType} dir="ltr" name="new_password" value={password.new_password} onChange={handelCHangePassword}
+                                                className={`form-control ${errors.new_password ? 'is-invalid' : ''}`} id="settingsNewPassword"
+                                                autoComplete="new-password" placeholder="الرمز السري الجديد" aria-label="الرمز السري الجديد" />
                                         </div>
                                     </div>
-                                    {errors?.new_password && <p className="text-danger me-3 text-center">{errors?.new_password}</p>}
+                                    {errors.new_password
+                                        ? <p className="text-center text-danger me-3">{errors.new_password}</p>
+                                        : <p className="text-center ux-auth-hint">{PASSWORD_RULE}</p>}
                                     <div className="mt-5">
-                                        <button type="submit" class="btn btn-danger pe-5 ps-5">تعديــل
-                                            {loading ? (
-                                                <div className="spinner-border spinner-border-sm me-3 fs-2" role="status">
-                                                    <span className="sr-only">Loading...</span>
-                                                </div>) : ''}
-                                        </button>
+                                        <button type="submit" className="px-5 ux-btn-primary" disabled={loading}>تعديــل{spinner}</button>
                                     </div>
                                 </form>
                             </div>

@@ -10,7 +10,6 @@ class Matche extends Model
     use HasFactory;
 
     protected $fillable = [
-        'id',
         'saison_id',
         'club_id_1',
         'club_id_2',
