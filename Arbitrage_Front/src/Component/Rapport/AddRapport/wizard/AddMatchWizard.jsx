@@ -5,7 +5,7 @@ import '../../../../style/Rapport/AddMatchWizard.css';
 import { axiosClinet } from '../../../../Api/axios';
 import { AuthUser } from '../../../../AuthContext';
 import { Icon } from './fields';
-import { STEPS, emptyForm, validateStep, matchPayload, eventPayloads, formFromServer } from './model';
+import { STEPS, emptyForm, validateStep, matchPayload, eventPayloads, formFromServer, sortByMinute } from './model';
 import { StepMatch } from './StepMatch';
 import { StepOfficials } from './StepOfficials';
 import { StepEvents } from './StepEvents';
@@ -147,6 +147,17 @@ export default function AddMatchWizard({ matchId = null }) {
 
     const merge = (key) => (value) => setForm((f) => ({ ...f, [key]: { ...f[key], ...value } }));
     const put = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+
+    // En quittant l'étape des événements (index 2), on les range par minute, une seule
+    // fois : pendant la saisie, l'ordre reste celui de l'ajout pour que la ligne en
+    // cours ne change pas de place.
+    const prevStep = useRef(step);
+    useEffect(() => {
+        if (prevStep.current === 2 && step !== 2) {
+            setForm((f) => ({ ...f, events: sortByMinute(f.events) }));
+        }
+        prevStep.current = step;
+    }, [step]);
 
     const goTo = (target) => {
         // On avance seulement si les étapes intermédiaires sont complètes
