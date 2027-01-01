@@ -6,7 +6,9 @@ use TCPDF;
 
 class CustomTcpdf extends TCPDF
 {
-    // Set a custom header for every page
+    // En-tête de chaque page. Les logos sont des copies JPEG réduites sur fond blanc
+    // (public/images/pdf) : les PNG originaux avec canal alpha prenaient ~2 s à TCPDF
+    // et pesaient 600 Ko dans chaque PDF.
     public function Header()
     {
         // Set Arabic font for header (Amiri if available, fallback to dejavusans)
@@ -28,7 +30,7 @@ class CustomTcpdf extends TCPDF
                 <td style="border:none; height: 20px;"></td>
             </tr>
         </table>
-                    <img src="' . public_path('images/frmf.png') . '" alt="FRMF" style="height: 100px; width: auto;">
+                    <img src="' . public_path('images/pdf/frmf.jpg') . '" alt="FRMF" style="height: 100px; width: auto;">
                 </td>
                 <td style="width: 30%; text-align: center; margin-top: -10px; border: none; font-family: Amiri, dejavusans, sans-serif;">
                     <p style="margin: 0; font-size: 20px; font-weight: bold; line-height: 15px; font-family: Amiri, dejavusans, sans-serif;">الجامعة الملكية المغربية لكرة القدم</p>
@@ -46,7 +48,7 @@ class CustomTcpdf extends TCPDF
                 <td style="border:none; height: 20px;"></td>
             </tr>
         </table>
-                    <img src="' . public_path('images/ligue_souss.png') . '" alt="Ligue Souss" style="height: 100px; width: auto;">
+                    <img src="' . public_path('images/pdf/ligue_souss.jpg') . '" alt="Ligue Souss" style="height: 100px; width: auto;">
                 </td>
             </tr>
         </table>';

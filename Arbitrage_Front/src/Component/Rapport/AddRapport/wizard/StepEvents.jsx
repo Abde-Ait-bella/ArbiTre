@@ -1,8 +1,8 @@
 import { useRef, useEffect } from 'react';
 import { Icon } from './fields';
-import { EVENT_KINDS, newEvent, goalsBySide, sortByMinute, penaltyScore } from './model';
+import { EVENT_KINDS, newEvent, goalsBySide, penaltyScore } from './model';
 
-function EventRow({ ev, teams, errors, joueurs, onChange, onRemove, onBlurMinute, minuteRef }) {
+function EventRow({ ev, teams, errors, joueurs, onChange, onRemove, minuteRef }) {
     // Joueur déjà connu : on complète son numéro et sa licence s'ils sont vides
     const onNom = (nom) => {
         const j = joueurs.find((x) => x.nom.toUpperCase() === nom.trim().toUpperCase());
@@ -19,7 +19,7 @@ function EventRow({ ev, teams, errors, joueurs, onChange, onRemove, onBlurMinute
     return (
         <div className={`amw-ev ${any ? 'has-err' : ''}`} role="group" aria-label={`${kind.label} ${ev.minute ? `الدقيقة ${ev.minute}` : ''}`}>
             <span className="amw-ev-kind" style={{ background: kind.bg, color: kind.fg }}>{kind.label}</span>
-            {input('minute', { ref: minuteRef, className: 'amw-ev-min', inputMode: 'numeric', placeholder: 'الدقيقة', 'aria-label': 'الدقيقة', onBlur: onBlurMinute })}
+            {input('minute', { ref: minuteRef, className: 'amw-ev-min', inputMode: 'numeric', placeholder: 'الدقيقة', 'aria-label': 'الدقيقة' })}
             <span className="amw-seg" role="group" aria-label="الفريق">
                 {['h', 'a'].map((s) => (
                     <button key={s} type="button" aria-pressed={ev.side === s} onClick={() => onChange({ side: s })} title={teams[s].name}>
@@ -124,8 +124,9 @@ export function StepEvents({ form, teams, errors, joueurs, setScore, setEvents, 
                     : events.map((ev) => (
                         <EventRow key={ev.uid} ev={ev} teams={teams} errors={errors} joueurs={joueurs}
                             minuteRef={(el) => { minuteRefs.current[ev.uid] = el; }}
-                            onChange={(patch) => update(ev.uid, patch)} onRemove={() => remove(ev.uid)}
-                            onBlurMinute={() => setEvents(sortByMinute(events))} />
+                            /* Pas de tri pendant la saisie : la ligne changeait de place dès qu'on
+                               quittait la minute. Le tri par minute se fait en quittant l'étape. */
+                            onChange={(patch) => update(ev.uid, patch)} onRemove={() => remove(ev.uid)} />
                     ))}
                 <datalist id="amw-joueurs">{joueurs.map((j) => <option key={j.nom} value={j.nom} />)}</datalist>
             </div>

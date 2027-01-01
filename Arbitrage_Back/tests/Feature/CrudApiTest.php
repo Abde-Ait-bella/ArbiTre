@@ -376,6 +376,19 @@ class CrudApiTest extends TestCase
         $this->assertDatabaseMissing('matches', ['id' => $id]);
     }
 
+    public function test_rapport_pdf(): void
+    {
+        [$m, $data] = $this->createMatch();
+        $this->api('POST', '/but', [['matche_id' => $m, 'club_id' => $data['club_id_1'], 'joueur_nom' => 'ZIYECH', 'joueur_numero' => 7, 'minute' => '12']])
+            ->assertOk();
+
+        $res = $this->api('GET', "/rapport/$m")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $pdf = $res->getContent();
+        $this->assertStringStartsWith('%PDF', $pdf);
+        // Logos allégés : le rapport pesait ~590 Ko avec les PNG originaux
+        $this->assertLessThan(250 * 1024, strlen($pdf));
+    }
+
     public function test_crud_but(): void
     {
         [$m, $data] = $this->createMatch();
