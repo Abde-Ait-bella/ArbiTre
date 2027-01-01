@@ -42,7 +42,16 @@
 .ux-card-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; color: #a3a8bd; font-size: 13px; }
 .ux-card-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; border-top: 1px solid #1f2937; padding-top: 8px; }
 .ux-card-title { font-weight: 700; color: #e8e9ef; font-size: 16px; }
+/* Boutons avec texte (التفاصيل، طباعة) : deux par ligne, pleine largeur ; les boutons icône restent groupés
+   sur la ligne suivante au lieu qu'un seul se retrouve seul en bas */
+.ux-card-actions .p-button:not(.p-button-icon-only) { flex: 1 1 calc(50% - 6px); justify-content: center; min-height: 44px; }
 .ux-more { align-self: center; }
+/* En-tête de liste sur téléphone : recherche sur toute la largeur et espace avant la première carte */
+@media (max-width: 767.98px) {
+    .header-container { margin-bottom: 16px; }
+    .header-container > div, .header-container .p-input-icon-left { width: 100%; }
+    .header-container .p-inputtext { min-height: 44px; }
+}
 .ux-count { color: #a3a8bd; font-size: 13px; text-align: center; }
 
 /* ---------- Formulaires de base ---------- */

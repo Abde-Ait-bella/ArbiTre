@@ -128,8 +128,9 @@ class ReportController extends Controller
         $pdf->SetFontSubsetting(true);
         $pdf->setPrintHeader(true); // Enable custom header
         $pdf->setPrintFooter(false);
-        $pdf->SetMargins(5, 0, 5);
-        $pdf->SetAutoPageBreak(true, 10);
+        $pdf->SetMargins(5, CustomTcpdf::CONTENT_TOP, 5);
+        // Marge basse de 5 mm : la ligne de signature tient sur la page 1 quand il reste la place
+        $pdf->SetAutoPageBreak(true, 5);
 
         $fontPath = public_path('fonts/tcpdf/Amiri-Regular.ttf');
         if (!file_exists($fontPath)) {

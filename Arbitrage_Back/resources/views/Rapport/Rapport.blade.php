@@ -67,13 +67,7 @@
     </style>
 </head>
 <body>
-    
-
-     <table style="width:100%; border:none;">
-        <tr>
-            <td style="border:none; height:160px;"></td>
-        </tr>
-    </table>
+    {{-- L'espace sous l'en-tête vient de la marge haute du PDF (CustomTcpdf::CONTENT_TOP) --}}
     
     <!-- Titre du rapport -->
     <table style="width: 100%; margin-bottom: 20px; background-color: #cccccc;">
@@ -826,7 +820,7 @@
                       <!-- Pour fait un espace entre les sections -->
     <table style="width:100%; border:none;">
         <tr>
-            <td style="border:none; {{ $skipSignature ? 'height:130px;' : '20px'}}"></td>
+            <td style="border:none; height:20px;"></td>
         </tr>
     </table>
 

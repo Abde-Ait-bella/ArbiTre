@@ -195,14 +195,21 @@ fieldset legend {
 }
 
 /* Animation pour les radio buttons */
+/* Bouton radio collé à son libellé. Le float: left de Bootstrap (pensé pour le LTR)
+   envoyait le bouton hors de la carte sur téléphone. */
 .form-check {
     padding-left: 0;
     margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
 
-.form-check-input {
-    margin-left: 0;
-    margin-right: 0.5rem;
+.form-check .form-check-input {
+    float: none;
+    flex-shrink: 0;
+    margin: 0;
     position: relative;
     transition: all 0.3s ease;
 }
