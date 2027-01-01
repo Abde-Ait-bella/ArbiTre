@@ -12,7 +12,6 @@ use App\Models\Category;
 use App\Models\Avertissement;
 use App\Models\Changement;
 use App\Models\But;
-use App\Models\Ville;
 use App\Models\Penalty;
 use PDF; // Using TCPDF facade
 use App\Libraries\CustomTcpdf;
@@ -31,20 +30,25 @@ class ReportController extends Controller
         // Fetch match data
         $rapport = $this->authorizeMatche($id);
 
-        // Fetch all required reference data
-        $arbitres = Arbitre::all();
-        $clubs = Club::all();
-        $categories = Category::all();
-        $villes = Ville::all();
-
-        // Fetch match-related data
-        $avertissements = Avertissement::all()->where('matche_id', $id);
-        // return response()->json($avertissements);
-
-
+        // Événements du match (filtrés en base, pas après un ::all())
+        $avertissements = Avertissement::where('matche_id', $id)->get();
         $changements = Changement::where('matche_id', $id)->get();
         $buts = But::where('matche_id', $id)->get();
         $penalties = Penalty::where('matche_id', $id)->get();
+
+        // Seules les références utilisées par ce match : la vue cherche dans ces
+        // collections, et charger toutes les tables ralentissait le rapport à
+        // mesure que la base grandit (les données de tous les utilisateurs).
+        $arbitres = Arbitre::whereIn('id', array_filter([
+            $rapport->arbitre_c_id, $rapport->arbitre_a1_id, $rapport->arbitre_a2_id, $rapport->arbitre_4_id,
+        ]))->get();
+        $clubs = Club::whereIn('id', collect([$rapport->club_id_1, $rapport->club_id_2])
+            ->merge($avertissements->pluck('club_id'))
+            ->merge($changements->pluck('club_id'))
+            ->merge($buts->pluck('club_id'))
+            ->merge($penalties->pluck('club_id'))
+            ->filter()->unique()->values())->get();
+        $categories = Category::where('id', $rapport->categorie_id)->get();
 
         // Process data as before
         $avertissementsG = $avertissements->where('type', 'G');
@@ -97,7 +101,6 @@ class ReportController extends Controller
             'changementsClub2' => $changementsClub2,
             'butsClub1' => $butsClub1,
             'butsClub2' => $butsClub2,
-            'villes' => $villes,
             'penalties' => $penalties,
             'restCH1' => $restCH1,
             'restCH2' => $restCH2,
@@ -130,7 +133,7 @@ class ReportController extends Controller
 
         $fontPath = public_path('fonts/tcpdf/Amiri-Regular.ttf');
         if (!file_exists($fontPath)) {
-            dd("Fichier non trouvé : $fontPath");
+            abort(500, "Police du rapport introuvable : $fontPath");
         }
         $fontname = \TCPDF_FONTS::addTTFfont(
             $fontPath,

@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Route, Link, NavLink, Routes, useNavigate, useLocation } from "react-router-dom";
-import Swal from 'sweetalert2'; // Add this import
 import { ToastProvider, showAccessDeniedToast } from './Component/Utils/ToastProvider';
 
 const Matches = lazy(() => import('./Component/Matche/MatchesListe'));
@@ -63,7 +62,6 @@ import { axiosClinet } from './Api/axios';
 
 import { AuthUser } from './AuthContext';
 import ScrollToTop from 'react-scroll-to-top';
-import { motion, useScroll } from "framer-motion"
 const SuperAdminDashboard = lazy(() => import('./Admin/SuperAdminDashboard'));
 const UserManagement = lazy(() => import('./Admin/UserManagement'));
 const GlobalStatistics = lazy(() => import('./Admin/GlobalStatistics'));
@@ -78,13 +76,36 @@ const PageLoader = () => (
   </div>
 );
 
+// Barre de progression du défilement (remplace framer-motion, ~190 Ko, utilisé ici
+// seulement pour cette barre). Même rendu : scaleX de 0 à 1 depuis le centre.
+const ScrollProgress = () => {
+  const ref = useRef(null);
+  useEffect(() => {
+    let frame = null;
+    const update = () => {
+      frame = null;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (ref.current) ref.current.style.transform = `scaleX(${max > 0 ? Math.min(window.scrollY / max, 1) : 0})`;
+    };
+    const onScroll = () => { if (frame === null) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <div ref={ref} className='scroll' style={{ transform: 'scaleX(0)' }} />;
+};
+
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [mobile, setMobile] = useState();
   const navigate = useNavigate();
   const pageRef = useRef();
-  const { scrollYProgress } = useScroll();
 
   const { user, userDataLogout } = AuthUser();
   const location = useLocation();
@@ -126,7 +147,8 @@ function App() {
     // Check if we've shown this already in this session
     const noticeShown = sessionStorage.getItem('devNoticeShown');
     if (!noticeShown) {
-      Swal.fire({
+      // sweetalert2 n'est téléchargé que pour afficher cette notice (une fois par session)
+      import('sweetalert2').then(({ default: Swal }) => Swal.fire({
         title: 'تنبيه!',
         html: `
           <p> أخي الحكم العصبوي المنصة قيد التطوير ونرحب بكل .</p>
@@ -144,7 +166,7 @@ function App() {
         hideClass: {
           popup: 'animate__animated animate__fadeOut'
         }
-      });
+      }));
 
       // Mark as shown for this session
       sessionStorage.setItem('devNoticeShown', 'true');
@@ -176,7 +198,7 @@ function App() {
   return (
 
     <ToastProvider>
-      <motion.div className='scroll' style={{ scaleX: scrollYProgress }} />
+      <ScrollProgress />
 
       <div class="position-relative p-0 container-fluid" ref={pageRef} id='myDIV' >
         {
