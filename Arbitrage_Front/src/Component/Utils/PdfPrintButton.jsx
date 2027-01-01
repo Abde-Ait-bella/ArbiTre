@@ -18,8 +18,6 @@ const PdfPrintButton = ({
         printPdf(matchId, homeClubName, awayClubName, matchDate);
     };
 
-    console.log('whence', whence);
-
     return (
         <Button
             icon={isPdfLoading ? `fa-solid fa-spinner fa-spin text-secondary ${whence == "rapportListe" ? "ms-2" : ""}` : icon}

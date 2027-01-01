@@ -6,6 +6,14 @@ use TCPDF;
 
 class CustomTcpdf extends TCPDF
 {
+    /**
+     * Début du contenu sous l'en-tête (mm), sur chaque page : même position
+     * qu'avant sur la page 1. Avant, la marge haute était 0 et la vue ajoutait un espace vide
+     * en tête de page 1 : quand le rapport débordait sur une page 2, le contenu
+     * s'écrivait par-dessus l'en-tête.
+     */
+    public const CONTENT_TOP = 36.9;
+
     // En-tête de chaque page. Les logos sont des copies JPEG réduites sur fond blanc
     // (public/images/pdf) : les PNG originaux avec canal alpha prenaient ~2 s à TCPDF
     // et pesaient 600 Ko dans chaque PDF.
