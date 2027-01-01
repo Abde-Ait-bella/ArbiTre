@@ -696,6 +696,8 @@
         .letsgo-section{
             .image {
                 width: auto;
+                max-width: 100%; // sinon la carte dépasse l'écran sur les petits téléphones (320 px)
+                box-sizing: border-box;
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
